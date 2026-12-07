@@ -256,3 +256,11 @@ Fonte de verdade: `supabase/migrations/`. Este resumo acompanha as migrations.
 - `compras_requisicao_itens.status` ganha `estoque` (atendido pelo estoque).
 - `alm_reservas` ganha `alm_item_id` (reserva tirada do saldo de um produto do estoque; nulo nas reservas vindas de OC), `compra_item_id`, `custo_unit` (custo da última compra), `movimento_id` (a retirada feita na entrega) e `cancelado_motivo`; status ganha `cancelado`.
 - Funções: `alm_reservado(item)`, `alm_custo_ultima_compra(item)`, `compras_estoque_disponivel()` (saldo, reservado, disponível e custo), `compras_atender_estoque(item, estoque, quantidade)`, `compras_desfazer_estoque(item, motivo)`, `compras_atendidos_estoque()`. `alm_entregar_reserva` passa a dar baixa no saldo quando a reserva é do estoque. Em `eng_enviar_lista`, `engenharia_solicitar_compra` e `engenharia_solicitacoes`, `estoque` conta como comprado.
+
+## Financeiro: À receber e NF (`20261207000093_financeiro_receber.sql` e `...94_financeiro_receber_ajustes.sql`, decisão 147)
+- `clientes_faturamento` (empresa_id): retem_iss (padrão sim), iss_aliquota (padrão 5), prazo_dias, email_nf, observacoes.
+- `fin_receber`: pedido a receber; origem proposta (proposta_id único, criado pelo gatilho da aprovação) ou avulso; cliente, CNPJ, pedido_cliente, valor_total, prazo_dias, status aberto/concluido/cancelado, vendas_status_antes (para voltar o Kanban).
+- `fin_notas`: tipo nfse/recibo, status solicitada/emitida/cancelada, origem_emissao escritorio/erp; valores (serviço, ISS retido/alíquota/valor, retenções federais, líquido), vencimento, número, chave, emissão, campos da DPS para a emissão futura (competencia, série, número, codigo_tributacao, tomador), mensagem, PDF/XML no bucket `financeiro` em `receber/<pedido>/`, recebido.
+- `fin_recebimentos` (com estorno) e `fin_receber_eventos` (histórico). Configuração `financeiro_dados_bancarios`.
+- Funções: `fin_faturar`, `fin_registrar_nf`, `fin_cancelar_nota`, `fin_registrar_recebimento`, `fin_estornar_recebimento`, `fin_criar_avulso`, `fin_editar_receber`, `fin_definir_prazo_pedido`, `fin_definir_dados_bancarios`, `fin_receber_sync` (move o Kanban de Vendas), `vendas_faturamento` (só percentuais, para Vendas), `reais`. Leitura com financeiro.ler; tudo grava por função.
+

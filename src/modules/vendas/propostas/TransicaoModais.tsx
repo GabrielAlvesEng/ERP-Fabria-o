@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hojeISO, mensagemErro, moeda, numeroBR } from '@/shared/lib/formato';
-import { AreaTexto, Aviso, Botao, Campo, CampoArquivo, CampoData, Entrada, Modal, Selecao, EntradaMoeda } from '@/shared/ui';
+import { AreaTexto, Aviso, Botao, Campo, CampoArquivo, CampoData, CampoInteiro, Entrada, Modal, Selecao, EntradaMoeda } from '@/shared/ui';
+import { definirPrazoPedido } from '@/modules/financeiro/receber/api';
 import { aprovarProposta, enviarComprovante, listarRevisoes, moverProposta, registrarFollowup, reprovarProposta } from '../api';
 import { listarItens, listarLinhas } from '../custos/api';
 import { itensPrincipais, opcoesDoItem, resumoItem, rotuloOpcao } from '../custos/regras';
@@ -46,6 +47,8 @@ export { EnviarEmailModal as EnviarModal } from './EnviarEmailModal';
 export function AprovarModal({ proposta, onFechar }: { proposta: Proposta; onFechar: () => void }) {
   const [f, setF] = useState({ forma: 'PC', numero_documento: '', data_aprovacao: hojeISO(), valor_aprovado: String(proposta.valor), observacoes: '' });
   const [arquivo, setArquivo] = useState<File | null>(null);
+  // Decisão 147: prazo de pagamento do pedido (dias após a NF), que o Financeiro usa ao faturar.
+  const [prazo, setPrazo] = useState<number | null>(null);
   // Decisão 134: item com opções precisa da opção que o cliente escolheu; o valor aprovado acompanha a escolha.
   const { data: custos } = useQuery({
     queryKey: ['aprovacao_opcoes', proposta.id, proposta.revisao_atual],
@@ -75,6 +78,7 @@ export function AprovarModal({ proposta, onFechar }: { proposta: Proposta; onFec
     const opcoes = comOpcoes.map((i) => { const o = i.opcoes.find((x) => x.id === escolha[i.letra])!; return { letra: i.letra, opcao_id: o.id, opcao: rotuloOpcao(o.numero, o.nome), valor: o.valor }; });
     const caminho = await enviarComprovante(proposta.id, arquivo);
     await aprovarProposta(proposta.id, { ...f, valor_aprovado: numeroBR(f.valor_aprovado), comprovante_caminho: caminho, comprovante_nome: arquivo.name, opcoes });
+    if (prazo != null) await definirPrazoPedido(proposta.id, prazo);
   }, onFechar);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
@@ -90,6 +94,7 @@ export function AprovarModal({ proposta, onFechar }: { proposta: Proposta; onFec
           <Campo rotulo="Nº do documento (PC, contrato…)"><Entrada value={f.numero_documento} onChange={set('numero_documento')} /></Campo>
           <Campo rotulo="Data da aprovação"><CampoData value={f.data_aprovacao} onChange={(v) => setF({ ...f, data_aprovacao: v })} /></Campo>
           <Campo rotulo={`Valor aprovado (proposta: ${moeda(proposta.valor)})`}><EntradaMoeda value={f.valor_aprovado} onChange={(v) => setF({ ...f, valor_aprovado: v })} /></Campo>
+          <Campo rotulo="Prazo de pagamento (dias após a NF)"><CampoInteiro valor={prazo} onChange={setPrazo} min={0} max={365} sufixo="dias" placeholder="ex.: 28" /></Campo>
         </div>
         {comOpcoes.length > 0 && (
           <div className="space-y-2 rounded-lg bg-pagina p-3 ring-1 ring-borda">

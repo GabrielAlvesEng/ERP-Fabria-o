@@ -1,5 +1,7 @@
 # Planejamento: Financeiro → À receber e controle de NF (v1, 07/12/2026)
 
+> **Situação:** aprovado pelo Gabriel em 07/12/2026 ("Pode sim") e implementado como decisão 147 (migrations 93 e 94). Publicado para teste.
+
 Pedido do Gabriel (07/12/2026): dentro do Financeiro, uma parte "À receber" com todos os pedidos aprovados; clicar no pedido e emitir a NF dele; NF parcial, que vai tirando do "à receber" e levando para "recebido"; controle de todas as NF. Escolha dele: **opção 1 agora** (o ERP prepara a mensagem, o escritório emite, ele anexa a NF no ERP) e **opção 2 no futuro** (o ERP emite sozinho). Este documento é só o planejamento; nada é feito antes da aprovação.
 
 Base usada: a NFS-e nº 13 anexada (Gelita, pedido 1.063.676, parcial do Lavador de Caixas), as decisões 2, 12 e 22 (faturamento por finalização ou por marcos; Finalizado, Emitido NF e Pago movidos pelo Financeiro) e o que já existe no banco: 7 propostas aprovadas, cada uma com o registro de aprovação (forma, nº do documento, valor aprovado e comprovante).
@@ -103,7 +105,7 @@ Boleto e conciliação bancária automática, NF de produto (NF-e de venda de ma
 
 ### Respostas do Gabriel (07/12/2026)
 
-1. Não ficou clara; reexplicada (o nº do pedido de compra que o cliente manda, ex.: "PEDIDO 1.063.676" da Gelita, vem do campo "nº do documento" da aprovação). Aguardando.
+1. Não ficou clara; reexplicada (o nº do pedido de compra que o cliente manda, ex.: "PEDIDO 1.063.676" da Gelita, vem do campo "nº do documento" da aprovação). Resposta: "Pode sim".
 2. ISS retido muda por cliente: cadastro por cliente, e o valor da nota anexada prevalece.
 3. Prazo de pagamento depende do pedido e deve ser preenchido em **Vendas**: campo "Prazo de pagamento" na janela de aprovação da proposta (ajuste pequeno em Vendas), que o Faturar usa como sugestão.
 4. Kanban de Vendas automático: sim.

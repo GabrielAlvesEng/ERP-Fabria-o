@@ -8,6 +8,8 @@ import { Botao, Cabecalho, Cartao, EsqueletoDashboard, Selo, Vazio } from '@/sha
 import { Linhas } from '@/shared/ui/graficos';
 import { listarContas } from './api';
 import { DiasAvisoModal, useDiasAviso } from './componentes';
+import { listarPedidos, listarRecebimentosDesde } from './receber/api';
+import { resumoPedido, situacaoNota, falta } from './receber/regras';
 import { COR_PRAZO, ROTULO_PRAZO, aVencerPorSemana, diasEntre, emAberto, prazoParcela, saldo, somarDias } from './regras';
 
 const moedaCurta = (v: number) => v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : moeda(v);
@@ -19,6 +21,8 @@ export function PainelFinanceiro() {
   const dias = useDiasAviso();
   const { pode } = useAuth();
   const [editarAviso, setEditarAviso] = useState(false);
+  const { data: pedidos = [] } = useQuery({ queryKey: ['financeiro', 'receber'], queryFn: listarPedidos });
+  const { data: recebidosMes = [] } = useQuery({ queryKey: ['financeiro', 'recebidos_mes', hoje.slice(0, 7)], queryFn: () => listarRecebimentosDesde(`${hoje.slice(0, 7)}-01`) });
   if (isLoading) return <EsqueletoDashboard />;
 
   const abertas = contas.filter((c) => c.status === 'aberta');
@@ -39,14 +43,26 @@ export function PainelFinanceiro() {
     ['A pagar em 30 dias', moeda(soma(trinta)), trinta.length, ''],
     ['Pago no mês', moeda(pagoMes), -1, 'text-petroleo-600 dark:text-teal-200'],
   ];
+  // À receber (decisão 147).
+  const abertosRec = pedidos.filter((p) => p.status === 'aberto');
+  const resumos = abertosRec.map((p) => resumoPedido(p, p.fin_notas));
+  const notasVencidas = abertosRec.flatMap((p) => p.fin_notas).filter((n) => situacaoNota(n, hoje, dias) === 'vencida');
+  const cartoesReceber: [string, string, string, string][] = [
+    ['Saldo a faturar', moeda(resumos.reduce((s, r) => s + r.saldoFaturar, 0)), '', '/financeiro/receber'],
+    ['Aguardando o escritório', moeda(resumos.reduce((s, r) => s + r.solicitado, 0)), '', '/financeiro/notas?situacao=solicitada'],
+    ['A receber', moeda(resumos.reduce((s, r) => s + r.aReceber, 0)), 'text-marinho-500 dark:text-slate-100', '/financeiro/receber'],
+    ['Recebimentos vencidos', moeda(notasVencidas.reduce((s, n) => s + falta(n), 0)), notasVencidas.length ? 'text-red-600 dark:text-red-300' : '', '/financeiro/notas?situacao=vencida'],
+    ['Recebido no mês', moeda(recebidosMes.reduce((s, r) => s + Number(r.valor), 0)), 'text-petroleo-600 dark:text-teal-200', '/financeiro/notas'],
+  ];
   const semanas = aVencerPorSemana(parcelas, hoje);
   const proximas = [...parcelas].sort((a, b) => (a.vencimento ?? '9999').localeCompare(b.vencimento ?? '9999')).slice(0, 10);
 
   return (
     <>
-      <Cabecalho titulo="Financeiro" subtitulo="Contas a pagar das ordens de compra, com os vencimentos e os avisos."
+      <Cabecalho titulo="Financeiro" subtitulo="Contas a pagar das ordens de compra e o que a empresa tem a receber dos clientes."
         acoes={pode('financeiro', 'editar') && <Botao variante="secundario" onClick={() => setEditarAviso(true)}><Settings2 size={16} /> Aviso: {dias} dias antes</Botao>} />
       {editarAviso && <DiasAvisoModal atual={dias} onFechar={() => setEditarAviso(false)} />}
+      <h2 className="mb-2 text-sm font-semibold text-suave">A pagar</h2>
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {cartoes.map(([rot, val, n, cor]) => (
           <div key={rot} className="rounded-xl bg-superficie p-4 shadow-sm ring-1 ring-borda">
@@ -54,6 +70,15 @@ export function PainelFinanceiro() {
             <div className={`mt-1 text-xl font-semibold tabular-nums ${cor || 'text-texto'}`}>{val}</div>
             {n >= 0 && <div className="mt-0.5 text-xs text-suave">{n} parcela(s)</div>}
           </div>
+        ))}
+      </div>
+      <h2 className="mb-2 text-sm font-semibold text-suave">A receber</h2>
+      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {cartoesReceber.map(([rot, val, cor, para]) => (
+          <Link key={rot} to={para} className="rounded-xl bg-superficie p-4 shadow-sm ring-1 ring-borda transition hover:ring-roxo-300">
+            <div className="text-xs text-suave">{rot}</div>
+            <div className={`mt-1 text-xl font-semibold tabular-nums ${cor || 'text-texto'}`}>{val}</div>
+          </Link>
         ))}
       </div>
       {semData.length > 0 && (

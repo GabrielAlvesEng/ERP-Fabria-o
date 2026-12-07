@@ -296,3 +296,9 @@
 ## 2026-11-19 (Compras)
 - **Decisão 145:** atender item do À comprar pelo estoque do Almoxarifado (venda interna): disponível por item, "Atender pelo estoque" com quantidade (parcial divide o item), reserva imediata com custo da última compra, seção "Atendidos pelo estoque" com Desfazer; no Almoxarifado, reserva "Do estoque" em Recebimentos (a entrega dá baixa no saldo) e reservado no Estoque. Migration 92. Typecheck, 266 testes e build ok; telas testadas com dados simulados.
 - **Decisão 146:** pacote de cotação com itens e orçamentos numa tabela só (item fixo à esquerda, um fornecedor por coluna, rolagem lateral). Sem migration. Typecheck, testes e build ok; tela testada com dados simulados (6 fornecedores).
+
+## 2026-12-07 (Financeiro)
+- **Decisão 147:** À receber e controle de NF no Financeiro. Migrations `20261207000093_financeiro_receber.sql` e `20261207000094_financeiro_receber_ajustes.sql` aplicadas no Supabase (ref `iobfyuscyzyjxmcwcqwj`) e testadas em transação desfeita (líquido com ISS, Aprovado → Emitido NF → Pago, estorno, recibo REC-26-001, bloqueio acima do saldo). Os 7 pedidos aprovados entraram no À receber.
+- Telas: À receber (lista e detalhe do pedido), Faturar com mensagem para o escritório e recibo simples, Anexar NF com leitura do PDF (pdfjs-dist 4.10.38, carregado só quando usado; testado com uma NFS-e real fora do repositório), Dar baixa, estorno, cancelamento, faturamento avulso, faturamento por cliente, dados bancários, Notas fiscais; painel e sino do Financeiro com o À receber.
+- Vendas: campo "Prazo de pagamento" na aprovação e selo "Faturado X%" no Kanban.
+- A migration 73 (decisão 112) continua não aplicada, aguardando o Gabriel.

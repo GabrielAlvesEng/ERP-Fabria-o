@@ -41,6 +41,9 @@ import { PainelFinanceiro } from '@/modules/financeiro/PainelFinanceiro';
 import { ContasPage as ContasPagarPage } from '@/modules/financeiro/ContasPage';
 import { ContaPage as ContaPagarPage } from '@/modules/financeiro/ContaPage';
 import { FornecedoresPagamentoPage } from '@/modules/financeiro/FornecedoresPagamentoPage';
+import { ReceberPage } from '@/modules/financeiro/receber/ReceberPage';
+import { PedidoReceberPage } from '@/modules/financeiro/receber/PedidoReceberPage';
+import { NotasPage } from '@/modules/financeiro/receber/NotasPage';
 import { ProdutosPage } from '@/modules/compras/ProdutosPage';
 import { RhLayout } from '@/modules/rh/RhLayout';
 import { FuncionariosPage } from '@/modules/rh/FuncionariosPage';
@@ -145,6 +148,9 @@ export function App() {
             <Route index element={<PainelFinanceiro />} />
             <Route path="contas" element={<ContasPagarPage />} />
             <Route path="contas/:id" element={<ContaPagarPage />} />
+            <Route path="receber" element={<ReceberPage />} />
+            <Route path="receber/:id" element={<PedidoReceberPage />} />
+            <Route path="notas" element={<NotasPage />} />
             <Route path="fornecedores" element={<FornecedoresPagamentoPage />} />
           </Route>
           <Route path="/perfil" element={<PerfilPage />} />

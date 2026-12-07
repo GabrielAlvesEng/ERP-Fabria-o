@@ -10,6 +10,7 @@ import { dataBR, hojeISO, mensagemErro, moeda } from '@/shared/lib/formato';
 import { Aviso, Bolhas, Botao, Cabecalho, Caixa, Entrada, EsqueletoKanban, ProvedorBolhas, Selecao, Selo } from '@/shared/ui';
 import { paraBolhas, usePresentes } from '../aoVivo';
 import { listarPropostas, moverProposta } from '../api';
+import { listarFaturamentoVendas } from '@/modules/financeiro/receber/api';
 import { AGUARDANDO_RETORNO, ETAPAS_FINANCEIRO, STATUS_KANBAN, colunaKanban, type Proposta, type StatusProposta } from '../types';
 import { followupVencido, rotuloRevisao, tipoTransicao } from './regras';
 import { NovaPropostaModal } from './NovaPropostaModal';
@@ -167,6 +168,10 @@ function Card({ p, hoje, onAbrir, onFollowup }: { p: Proposta; hoje: string; onA
   // Decisão 84: foto de quem está com esta proposta aberta agora.
   const presentes = usePresentes();
   const aqui = useMemo(() => paraBolhas(presentes.filter((x) => x.proposta_id === p.id).map((x) => ({ ...x, campo: p.id, nome: `${x.nome} (${x.aba ?? 'aberta'})` }))), [presentes, p.id]);
+  // Decisão 147: com NF parcial, o cartão mostra quanto do pedido já foi faturado (o Financeiro move para Emitido NF e Pago sozinho).
+  const comFaturamento = p.status === 'Aprovado' || p.status === 'Finalizado';
+  const { data: faturamento = [] } = useQuery({ queryKey: ['vendas_faturamento'], queryFn: listarFaturamentoVendas, enabled: comFaturamento, staleTime: 60_000 });
+  const pctFaturado = comFaturamento ? Number(faturamento.find((x) => x.proposta_id === p.id)?.faturado_pct ?? 0) : 0;
   return (
     <div
       ref={setNodeRef}
@@ -182,6 +187,7 @@ function Card({ p, hoje, onAbrir, onFollowup }: { p: Proposta; hoje: string; onA
           <ProvedorBolhas value={aqui}><Bolhas campo={p.id} dica="está com esta proposta aberta" /></ProvedorBolhas>
           {vencido && <span title={`Retorno vencido em ${dataBR(p.proximo_followup)}: cobrar o contato`}><AlertTriangle size={16} className="text-amber-500" /></span>}
           {ETAPAS_FINANCEIRO.includes(p.status) && <Selo cor="verde">{p.status === 'Emitido NF' ? 'NF emitida' : p.status}</Selo>}
+          {pctFaturado > 0 && pctFaturado < 100 && <Selo cor="verde">Faturado {pctFaturado.toLocaleString('pt-BR')}%</Selo>}
           <Selo cor="azul">{rotuloRevisao(p.revisao_atual)}</Selo>
         </span>
       </div>
