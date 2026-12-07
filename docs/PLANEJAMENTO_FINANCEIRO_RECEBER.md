@@ -100,3 +100,13 @@ Boleto e conciliação bancária automática, NF de produto (NF-e de venda de ma
 5. **NF sem proposta no ERP:** existe faturamento de serviço que não passou por proposta (ex.: pedidos antigos ou serviços pequenos)? Se sim, incluo "Faturamento avulso" com cliente e valor digitados.
 6. **Ler o PDF da NF:** posso preencher os dados da nota automaticamente a partir do PDF anexado (você confere antes de salvar)?
 7. **Quem usa:** você e o Fabiano? O escritório não acessa o ERP, certo?
+
+### Respostas do Gabriel (07/12/2026)
+
+1. Não ficou clara; reexplicada (o nº do pedido de compra que o cliente manda, ex.: "PEDIDO 1.063.676" da Gelita, vem do campo "nº do documento" da aprovação). Aguardando.
+2. ISS retido muda por cliente: cadastro por cliente, e o valor da nota anexada prevalece.
+3. Prazo de pagamento depende do pedido e deve ser preenchido em **Vendas**: proposta: campo "Prazo de pagamento" na janela de aprovação da proposta (ajuste pequeno em Vendas), que o Faturar usa como sugestão.
+4. Kanban de Vendas automático: sim.
+5. Existe faturamento sem proposta, às vezes pequeno: incluir "Faturamento avulso" (cliente e valor digitados) que pode sair como NF (mensagem ao escritório) ou como **recibo simples** gerado em PDF pelo ERP.
+6. Ler o PDF da NF automaticamente: sim.
+7. Só Gabriel e Fabiano por enquanto.
