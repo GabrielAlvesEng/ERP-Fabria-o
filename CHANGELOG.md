@@ -327,3 +327,4 @@
 - **Decisão 156:** fila do operador por material/espessura e, dentro, por projeto/lote/cliente (sem colunas repetidas); laser tubo com especificação do tubo/perfil; lixeira no lote aberto; ícones próprios de Laser, Dobra e Usinagem.
 - Fila do operador: botões alinhados, Parcial à esquerda do botão de feito (espaço reservado quando não há parcial).
 - **Decisão 157:** código da peça = nome inteiro do arquivo (com a quantidade); quantidade = último pedaço depois do "-" em qualquer código. Códigos das 10 peças existentes refeitos pelo nome do arquivo.
+- Celular (iPhone): campos de data e hora não estouram mais as colunas (CSS global em src/index.css).

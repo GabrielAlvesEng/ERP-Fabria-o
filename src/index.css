@@ -93,3 +93,19 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 @keyframes bolha-entrar { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
 @keyframes bolha-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(15 118 110 / 0.5); } 50% { box-shadow: 0 0 0 4px rgb(15 118 110 / 0); } }
 @media (prefers-reduced-motion: reduce) { .bolha-presenca { animation: none; } }
+
+/* iPhone/Safari: campos de data e hora têm largura mínima própria e estouram as colunas da grade (Munck no celular, 08/12).
+   Aqui eles ocupam só a largura da coluna, com a mesma altura dos outros campos e o texto à esquerda. */
+input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-height: 2.5rem;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value,
+input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type='date']::-webkit-datetime-edit,
+input[type='time']::-webkit-datetime-edit { padding: 0; }
