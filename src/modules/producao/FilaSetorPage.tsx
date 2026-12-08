@@ -5,7 +5,7 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, Cartao, Cabecalho, Entrada, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, apontarPeca, baixarZip, devolverPeca, reabrirPeca, usePecasSetor, type Peca } from './api';
-import { agrupar, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
+import { agrupar, extensao, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
 import { NavLink } from 'react-router-dom';
 
 // Páginas Laser, Dobra e Usinagem (decisão 149): a fila de cada operador, independente das outras.
@@ -113,7 +113,7 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                 <thead className="text-left text-xs text-suave">
                   <tr>
                     <th className="w-8 px-4 py-2" />
-                    <th className="px-2 py-2 font-medium">Projeto</th><th className="px-2 py-2 font-medium">Peça</th>
+                    <th className="px-2 py-2 font-medium">Peça</th><th className="px-2 py-2 font-medium">Projeto</th>
                     <th className="px-2 py-2 font-medium">Material</th>
                     {setor !== 'usinagem' && <th className="px-2 py-2 font-medium">Espessura</th>}
                     <th className="px-2 py-2 text-right font-medium">Qtd</th><th className="px-2 py-2 font-medium">Prazo</th>
@@ -124,21 +124,21 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                   {g.pecas.map((p) => (
                     <tr key={p.id} className="hover:bg-pagina">
                       <td className="px-4 py-2">{operar && <Caixa marcado={sel.has(p.id)} onChange={(v) => marcar(p.id, v)} />}</td>
-                      <td className="px-2 py-2"><div className="font-mono text-xs">{p.projeto_codigo}{p.lote_nome && <span className="ml-1 font-sans text-suave">· {p.lote_nome}</span>}</div><div className="max-w-[180px] truncate text-xs text-suave" title={p.projeto_titulo}>{p.cliente || p.projeto_titulo}</div></td>
                       <td className="px-2 py-2">
-                        <div className="flex flex-wrap items-center gap-1.5 font-medium">{p.codigo}
+                        <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[15px] font-semibold">{p.codigo}
                           {p.prioridade === 'urgente' && <Selo cor="vermelho">Urgente</Selo>}
                           {p.revisado && <Selo cor="amarelo"><AlertTriangle size={11} className="mr-0.5" /> Revisado</Selo>}
                         </div>
                         {(p.descricao || p.observacoes) && <div className="max-w-[240px] text-xs text-suave">{[p.descricao, p.observacoes].filter(Boolean).join(' · ')}</div>}
                       </td>
-                      <td className="px-2 py-2">{p.material || '—'}</td>
-                      {setor !== 'usinagem' && <td className="px-2 py-2">{p.espessura || '—'}</td>}
+                      <td className="whitespace-nowrap px-2 py-2"><div className="font-mono text-xs">{p.projeto_codigo}{p.lote_nome && <span className="ml-1 font-sans text-suave">· {p.lote_nome}</span>}</div><div className="max-w-[180px] truncate text-xs text-suave" title={p.projeto_titulo}>{p.cliente || p.projeto_titulo}</div></td>
+                      <td className="whitespace-nowrap px-2 py-2">{p.material || '—'}</td>
+                      {setor !== 'usinagem' && <td className="whitespace-nowrap px-2 py-2">{p.espessura || '—'}</td>}
                       <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{p.feito > 0 ? <><span className="text-suave">{fmtQtd(p.feito)}/</span>{fmtQtd(p.quantidade)}</> : fmtQtd(p.quantidade)}</td>
                       <td className={`whitespace-nowrap px-2 py-2 ${p.necessario_em && p.necessario_em < hoje ? 'font-medium text-red-600' : ''}`}>{dataBR(p.necessario_em)}</td>
                       <td className="px-2 py-2">
-                        <button onClick={() => agir(() => abrirArquivo(p, ehLaser))} className="inline-flex max-w-[170px] items-center gap-1 text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
-                          {ehLaser ? <Download size={14} className="shrink-0" /> : <FileText size={14} className="shrink-0" />}<span className="truncate">{p.arquivo_nome || 'arquivo'}</span>
+                        <button onClick={() => agir(() => abrirArquivo(p, ehLaser))} className="inline-flex items-center gap-1 whitespace-nowrap text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
+                          {ehLaser ? <Download size={14} className="shrink-0" /> : <FileText size={14} className="shrink-0" />}{extensao(p.arquivo_nome).toUpperCase() || 'Arquivo'}
                         </button>
                       </td>
                       <td className="whitespace-nowrap px-2 py-2 text-right">
@@ -163,7 +163,7 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="bg-pagina text-left text-xs text-suave">
-                  <tr><th className="px-4 py-2 font-medium">Projeto</th><th className="px-2 py-2 font-medium">Peça</th><th className="px-2 py-2 font-medium">Material</th>
+                  <tr><th className="px-4 py-2 font-medium">Peça</th><th className="px-2 py-2 font-medium">Projeto</th><th className="px-2 py-2 font-medium">Material</th>
                     <th className="px-2 py-2 text-right font-medium">Qtd</th><th className="px-2 py-2 font-medium">{aba === 'feitos' ? 'Concluída em' : 'Situação'}</th><th className="px-2 py-2" /></tr>
                 </thead>
                 <tbody className="divide-y divide-borda">
@@ -171,8 +171,8 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                     const s = situacao(p, setor);
                     return (
                       <tr key={p.id} className="hover:bg-pagina">
-                        <td className="px-4 py-2 font-mono text-xs">{p.projeto_codigo}</td>
-                        <td className="px-2 py-2 font-medium">{p.codigo}</td>
+                        <td className="whitespace-nowrap px-4 py-2 font-mono font-semibold">{p.codigo}</td>
+                        <td className="whitespace-nowrap px-2 py-2 font-mono text-xs">{p.projeto_codigo}{p.lote_nome && <span className="ml-1 font-sans text-suave">· {p.lote_nome}</span>}</td>
                         <td className="px-2 py-2">{[p.material, p.espessura].filter(Boolean).join(' · ') || '—'}</td>
                         <td className="px-2 py-2 text-right tabular-nums">{fmtQtd(p.quantidade)}</td>
                         <td className="px-2 py-2">{aba === 'feitos' ? dataHoraBR(p.concluida_em) : <Selo cor={s.cor}>{s.rotulo}</Selo>}</td>

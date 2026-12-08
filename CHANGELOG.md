@@ -322,3 +322,4 @@
 - **Decisão 155:** prazo no lote (sem Descrição e Prazo por peça), apagar lote aberto com as peças, peças agrupadas por material e espessura. Migration `20261208000101_producao_lote_prazo.sql` aplicada.
 
 - Correção (decisão 153): a mensagem ao escritório mostrava "Valor: R$ 0,00" na tela logo depois de faturar (o saldo era recarregado e a mensagem recalculada). Agora o texto fica congelado no momento de faturar; o que foi gravado na nota já estava certo.
+- Peças de produção: código da peça inteiro numa linha (Engenharia e filas), Peça antes de Projeto na fila, arquivo mostrado pelo tipo (DXF/IGES/PDF). O código deixa de ser editável na tela (vem do nome do arquivo).

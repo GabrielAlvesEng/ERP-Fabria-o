@@ -5,7 +5,7 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, CampoCelula, Cartao, EsqueletoTabela, Modal, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, criarLote, criarPeca, editarPeca, enviarArquivo, enviarLote, excluirLote, excluirPeca, liberarPecas, reabrirPeca, salvarLote, terceirizarPecas, useLotesProjeto, usePecasProjeto, type DadosPeca, type Peca } from './api';
-import { arquivoAceito, casarArquivos, fmtQtd, gruposMaterialEspessura, infoSetor, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
+import { arquivoAceito, casarArquivos, extensao, fmtQtd, gruposMaterialEspessura, infoSetor, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
 
 // Engenharia → projeto → "Peças de produção" (decisões 149 e 152). As peças ficam em lotes: a Engenharia cria o lote,
 // adiciona as peças de laser chapa, laser tubo, dobra e usinagem (sempre com arquivo) e envia o lote inteiro para a produção.
@@ -248,22 +248,22 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
             return (
               <tr key={p.id} className="align-middle hover:bg-pagina">
                 <td className="px-3 py-1.5">{pode && p.status !== 'concluida' && <Caixa marcado={sel.has(p.id)} onChange={(v) => trocar(p.id, v)} />}</td>
-                <td className="px-1 py-1 font-medium"><CampoCelula valor={p.codigo} disabled={!pode} onConfirmar={(v) => v.trim() && salvar(p, { codigo: v.trim() })} /></td>
-                <td className="px-1 py-1"><CampoCelula valor={p.material} disabled={!pode} lista="prod-materiais" placeholder="Ex.: Aço carbono" onConfirmar={(v) => salvar(p, { material: v })} /></td>
+                <td className="whitespace-nowrap px-2 py-1 font-mono text-[15px] font-semibold">{p.codigo}</td>
+                <td className="min-w-[140px] px-1 py-1"><CampoCelula valor={p.material} disabled={!pode} lista="prod-materiais" placeholder="Ex.: Aço carbono" onConfirmar={(v) => salvar(p, { material: v })} /></td>
                 {setor !== 'usinagem' && <td className="px-1 py-1"><CampoCelula valor={p.espessura} disabled={!pode} placeholder='3 mm, 3/16"' onConfirmar={(v) => salvar(p, { espessura: v })} /></td>}
                 <td className="px-1 py-1 text-right"><CampoCelula valor={fmtQtd(p.quantidade)} disabled={!pode} onConfirmar={(v) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); if (n > 0) salvar(p, { quantidade: n }); }} /></td>
                 <td className="px-2 py-1">
                   <div className="flex items-center gap-1.5">
                     {p.arquivo_caminho ? (
-                      <button onClick={() => abrirArquivo(p, setor === 'laser' || setor === 'laser_tubo')} className="inline-flex max-w-[180px] items-center gap-1 truncate text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
-                        <Download size={13} className="shrink-0" /> <span className="truncate">{p.arquivo_nome}</span>
+                      <button onClick={() => abrirArquivo(p, setor === 'laser' || setor === 'laser_tubo')} className="inline-flex items-center gap-1 whitespace-nowrap text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
+                        <Download size={13} className="shrink-0" /> {extensao(p.arquivo_nome).toUpperCase() || 'Arquivo'}
                       </button>
                     ) : <span className="text-xs text-red-600">sem arquivo</span>}
                     {p.revisao > 1 && <span className="text-[10px] text-suave">rev {p.revisao}</span>}
                     {pode && <button className="text-xs text-suave hover:text-texto" onClick={() => { trocarArquivo.current.peca = p; trocarArquivo.current.el?.click(); }}>{p.arquivo_caminho ? 'trocar' : 'enviar'}</button>}
                   </div>
                 </td>
-                <td className="px-2 py-1">
+                <td className="whitespace-nowrap px-2 py-1">
                   <Selo cor={s.cor}>{s.rotulo}</Selo>
                   {p.status === 'devolvida' && p.devolvida_motivo && <div className="mt-0.5 max-w-[220px] text-xs text-red-600">{p.devolvida_motivo}</div>}
                 </td>
