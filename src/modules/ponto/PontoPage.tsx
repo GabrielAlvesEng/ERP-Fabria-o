@@ -6,7 +6,7 @@ import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato'
 import { AreaTexto, Aviso, Botao, Cabecalho, Campo, CampoData, Entrada, EsqueletoTabela, Modal, Selo, Vazio } from '@/shared/ui';
 import { baterPonto, lerLocalizacao, listarAjustes, listarLocais, listarMarcacoes, obterMinhaPessoa, pedirAjuste, useConfigPonto, type ResultadoBatida } from './api';
 import { distanciaM, distanciaTexto, horaDoMomento, ROTULO_BATIDA } from './calculo';
-import { CartoesResumo, SeletorMes, TabelaEspelho } from './Espelho';
+import { SeletorMes, TabelaEspelho } from './Espelho';
 import { mesAtual, useMesPonto } from './useMes';
 
 // Ponto (decisão 115): cada funcionário bate o próprio ponto, dentro do raio da empresa ou de uma obra ativa,
@@ -38,8 +38,8 @@ export function PontoPage() {
       </div>
       {mesPonto.erro ? <Aviso>{mensagemErro(mesPonto.erro)}</Aviso> : !meu ? <EsqueletoTabela /> : (
         <>
-          <CartoesResumo m={meu} />
-          <TabelaEspelho m={meu} />
+          {/* Decisão 152: sem os cartões de resumo; o mês inteiro, com o que já está marcado nos dias que virão. */}
+          <TabelaEspelho m={meu} mostrarFuturo />
           <p className="mt-2 text-xs text-suave">Dias fora da tolerância (atraso acima de 10 minutos no dia, hora extra, falta, batida faltando) só entram no saldo oficial depois que o RH aprova.</p>
         </>
       )}

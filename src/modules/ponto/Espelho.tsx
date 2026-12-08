@@ -45,23 +45,32 @@ export function CartoesResumo({ m }: { m: MesPessoa }) {
 
 // Espelho do mês: uma linha por dia com as 4 batidas, a situação, o saldo e os avisos.
 // `acoes` (RH) desenha os botões de cada dia.
-export function TabelaEspelho({ m, acoes, soDiasComRegistro = false }: { m: MesPessoa; acoes?: (d: MesPessoa['dias'][number]) => ReactNode; soDiasComRegistro?: boolean }) {
-  const dias = m.dias.filter((d) => d.situacao !== 'futuro' && (!soDiasComRegistro || d.batidas.length || d.precisaDecisao));
+export function TabelaEspelho({ m, acoes, soDiasComRegistro = false, mostrarFuturo = false, onDia }: {
+  m: MesPessoa; acoes?: (d: MesPessoa['dias'][number]) => ReactNode; soDiasComRegistro?: boolean;
+  mostrarFuturo?: boolean; // decisão 152: o mês inteiro, com feriados, folgas e férias já marcados
+  onDia?: (d: MesPessoa['dias'][number]) => void; // toque na linha do dia
+}) {
+  const dias = m.dias.filter((d) => (mostrarFuturo || d.situacao !== 'futuro') && (!soDiasComRegistro || d.batidas.length || d.precisaDecisao));
+  const futuro = (d: MesPessoa['dias'][number]) => d.situacao === 'futuro';
+  const seloFuturo = (d: MesPessoa['dias'][number]) => d.planejado
+    ? <Selo cor={d.planejado === 'Sem expediente' ? 'cinza' : 'azul'}>{d.planejado}</Selo> : null;
   return (
     <>
     {/* Celular: uma linha curta por dia. */}
     <div className="divide-y divide-borda overflow-hidden rounded-xl bg-superficie ring-1 ring-borda md:hidden">
       {dias.map((d) => {
         const s = SITUACAO_DIA[d.situacao];
-        const apagado = ['sem_expediente', 'fora', 'feriado'].includes(d.situacao) && !d.batidas.length;
+        const apagado = (['sem_expediente', 'fora', 'feriado'].includes(d.situacao) && !d.batidas.length) || futuro(d);
         return (
-          <div key={d.dia} className={`px-3 py-2 text-sm ${apagado ? 'text-suave' : ''}`}>
+          <div key={d.dia} onClick={onDia && !futuro(d) ? () => onDia(d) : undefined}
+            className={`px-3 py-2 text-sm ${apagado ? 'text-suave' : ''} ${onDia && !futuro(d) ? 'cursor-pointer active:bg-pagina' : ''}`}>
             <div className="flex items-center gap-2">
               <span className="w-[4.5rem] shrink-0"><span className="font-medium">{dataBR(d.dia).slice(0, 5)}</span> <span className="text-xs text-suave">{SEMANA[new Date(`${d.dia}T12:00:00Z`).getUTCDay()]}</span></span>
               <span className="flex-1 tabular-nums">{d.batidas.map((b) => horaDoMomento(b.momento)).join(' · ') || (s.rotulo && !apagado ? '' : '—')}</span>
               {d.precisaDecisao && <Saldo min={d.saldo} className="text-xs" />}
               {acoes?.(d)}
             </div>
+            {futuro(d) && d.planejado && <div className="mt-1 pl-[4.5rem]">{seloFuturo(d)}</div>}
             {(d.situacao !== 'normal' && s.rotulo && !apagado) || d.pendente || d.decisao ? (
               <div className="mt-1 flex flex-wrap items-center gap-1 pl-[4.5rem]">
                 {s.rotulo && d.situacao !== 'normal' && <Selo cor={s.cor}>{s.rotulo}</Selo>}
@@ -89,9 +98,10 @@ export function TabelaEspelho({ m, acoes, soDiasComRegistro = false }: { m: MesP
         <tbody>
           {dias.map((d) => {
             const s = SITUACAO_DIA[d.situacao];
-            const apagado = ['sem_expediente', 'fora', 'feriado'].includes(d.situacao) && !d.batidas.length;
+            const apagado = (['sem_expediente', 'fora', 'feriado'].includes(d.situacao) && !d.batidas.length) || futuro(d);
             return (
-              <tr key={d.dia} className={`border-t border-borda align-top ${apagado ? 'text-suave' : ''}`}>
+              <tr key={d.dia} onClick={onDia && !futuro(d) ? () => onDia(d) : undefined}
+                className={`border-t border-borda align-top ${apagado ? 'text-suave' : ''} ${onDia && !futuro(d) ? 'cursor-pointer hover:bg-pagina' : ''}`}>
                 <td className="whitespace-nowrap px-3 py-2">
                   <span className="font-medium">{dataBR(d.dia).slice(0, 5)}</span> <span className="text-xs text-suave">{SEMANA[new Date(`${d.dia}T12:00:00Z`).getUTCDay()]}</span>
                 </td>
@@ -108,6 +118,7 @@ export function TabelaEspelho({ m, acoes, soDiasComRegistro = false }: { m: MesP
                 <td className="px-3 py-2 text-right">{d.precisaDecisao ? <Saldo min={d.saldo} /> : <span className="text-suave">—</span>}</td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap items-center gap-1">
+                    {futuro(d) && seloFuturo(d)}
                     {s.rotulo && <Selo cor={s.cor}>{d.situacao === 'feriado' && d.feriado ? d.feriado : s.rotulo}</Selo>}
                     {d.decisao && d.precisaDecisao && <Selo cor={d.decisao.decisao === 'aprovado' ? 'verde' : 'azul'}>{d.decisao.decisao === 'aprovado' ? 'Aprovado pelo RH' : 'Abonado'}</Selo>}
                     {d.pendente && <Selo cor="amarelo">Aguardando o RH</Selo>}

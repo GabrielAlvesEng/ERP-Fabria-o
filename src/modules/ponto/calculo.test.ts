@@ -64,6 +64,10 @@ describe('ponto: dia', () => {
     expect(dia('2026-10-26', ['07:00', '11:30', '13:00']).situacao).toBe('incompleto');
     expect(calcularDia({ dia: '2026-10-31', hoje: '2026-10-31', config: { ...CONFIG_PADRAO, dias_semana: [6] }, batidas: [em('2026-10-31', '07:00')], justificativas: [] }).situacao).toBe('em_andamento');
     expect(dia('2026-11-02', []).situacao).toBe('futuro');
+    expect(dia('2026-11-02', [], { feriado: 'Finados' }).planejado).toBe('Finados');
+    expect(dia('2026-11-07', []).planejado).toBe('Sem expediente');
+    expect(dia('2026-11-03', [], { justificativas: [{ inicio: '2026-11-03', fim: '2026-11-20', periodo: 'dia', tipo: 'Férias' }] }).planejado).toBe('Férias');
+    expect(dia('2026-11-03', []).planejado).toBeUndefined();
   });
 
   it('antes da admissão ou do início do ponto não conta', () => {

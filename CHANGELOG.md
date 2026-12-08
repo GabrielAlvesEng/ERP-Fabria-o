@@ -310,3 +310,4 @@
 - Migrations `20261208000095` a `97` aplicadas no Supabase (ref `iobfyuscyzyjxmcwcqwj`) e testadas em transações desfeitas. Service worker passa a guardar o app para abrir sem internet; login e permissões ficam guardados no aparelho para o apontamento offline.
 - Telas conferidas com dados simulados (Playwright), inclusive o apontamento salvo sem internet e enviado ao voltar. Typecheck e testes (vitest) passando.
 - **Decisão 151:** "Adicionar pasta" nas Peças de produção (material, espessura e forma para a pasta toda, prévia antes de gravar) e leitura do padrão do nome `26-04-022-0A-07-007-01-01` (pedido, modelagem, quantidade). Sem migration.
+- **Decisão 152:** Ponto, Meu espelho sem os cartões de resumo e com o mês inteiro (dias futuros já mostram feriado, férias, folga e sem expediente).

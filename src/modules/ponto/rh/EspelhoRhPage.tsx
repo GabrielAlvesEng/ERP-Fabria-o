@@ -37,7 +37,7 @@ export function EspelhoRhPage() {
       {erro ? <Aviso>{mensagemErro(erro)}</Aviso> : !m ? <EsqueletoTabela /> : (
         <>
           <CartoesResumo m={m} />
-          <TabelaEspelho m={m} acoes={(d) => d.situacao === 'fora' ? null : (
+          <TabelaEspelho m={m} mostrarFuturo acoes={(d) => d.situacao === 'fora' || d.situacao === 'futuro' ? null : (
             <BotaoPequeno variante={d.pendente ? 'primario' : 'secundario'} onClick={() => setDiaAberto(d.dia)}>{d.pendente ? 'Decidir' : 'Abrir'}</BotaoPequeno>
           )} />
           <Justificativas funcionarioId={id} mes={mes} editavel={editavel} />

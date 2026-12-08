@@ -464,6 +464,8 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Arquivo de **outro pedido** (código diferente do projeto) é ignorado com aviso. Arquivo fora do padrão entra com o nome inteiro como código e quantidade 1.
    - Botão **Adicionar pasta**: a Engenharia informa material, espessura e forma, seleciona a pasta do computador, confere a prévia (código, quantidade, nova ou troca) e confirma. Vale para os três setores.
 
+152. **Ponto: Meu espelho mais simples (08/12/2026)** (pedido do Gabriel): saem os cartões de resumo (Previsto até hoje, Trabalhado, Saldo do mês, Faltas, Aguardando o RH) da tela do funcionário; o RH continua vendo-os no espelho dele. "Meu espelho" mostra o mês inteiro, e os dias que ainda não chegaram já aparecem com feriado, férias, folga ou outra justificativa lançada pelo RH, ou "Sem expediente". O pedido de ajuste tocando na linha do dia (com período, motivo e foto do atestado) está em planejamento.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

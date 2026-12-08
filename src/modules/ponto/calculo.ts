@@ -36,6 +36,7 @@ export interface ResultadoDia {
   pendente: boolean; // precisa de decisão do RH e ainda não tem
   feriado?: string;
   justificativa?: string;
+  planejado?: string; // dia futuro: feriado, folga, férias... ou sem expediente
 }
 
 export const minutos = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -67,7 +68,6 @@ export function calcularDia(p: {
   const { dia, hoje, config: c } = p;
   const b = [...p.batidas].map((x) => minutosDoMomento(x.momento)).sort((x, y) => x - y);
   const base = { dia, previsto: 0, trabalhado: 0, extra: 0, deficit: 0, saldo: 0, alertas: [] as string[], precisaDecisao: false, decisao: p.decisao ?? null, saldoOficial: 0, pendente: false, feriado: p.feriado ?? undefined };
-  if (dia > hoje) return { ...base, situacao: 'futuro' };
   if ((c.inicio && dia < c.inicio) || (p.admissao && dia < p.admissao) || (p.desligamento && dia > p.desligamento)) return { ...base, situacao: 'fora' };
 
   const just = p.justificativas.filter((j) => j.inicio <= dia && j.fim >= dia);
@@ -80,6 +80,11 @@ export function calcularDia(p: {
   const temTarde = util && !tardeJust;
   const previsto = (temManha ? mF - mI : 0) + (temTarde ? tF - tI : 0);
   const justificativa = just.map((j) => j.periodo === 'dia' ? j.tipo : `${j.tipo} (${j.periodo === 'manha' ? 'manhã' : 'tarde'})`).join(', ') || undefined;
+  // Dia que ainda não chegou (decisão 152): mostra o que já se sabe dele, sem contar nada.
+  if (dia > hoje) {
+    const fimDeSemana = !c.dias_semana.includes(diaDaSemana(dia));
+    return { ...base, situacao: 'futuro', justificativa, planejado: p.feriado ?? (justDia ? justDia.tipo : fimDeSemana ? 'Sem expediente' : justificativa) };
+  }
 
   const trabalhado = (b.length >= 2 ? b[1] - b[0] : 0) + (b.length >= 4 ? b[3] - b[2] : 0);
   const r = { ...base, previsto, trabalhado, justificativa };
