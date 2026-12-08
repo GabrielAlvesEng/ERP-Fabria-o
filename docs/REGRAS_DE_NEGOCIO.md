@@ -492,6 +492,12 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Lote aberto ganha lixeira no próprio quadro do lote, além do botão "Apagar lote".
    - Ícones próprios no menu: Laser (bico e feixe na chapa), Dobra (punção e chapa dobrada), Usinagem (torno). Sem migration.
 
+157. **Código da peça com a quantidade (08/12/2026)** (pedido do Gabriel: "Tem que aparecer o código inteiro da peça no nome da peça, sem tirar a quantidade"; "Independente do código, a ultima coluna do código é a quantidade de peça, sempre a ultima depois do '-'"). Muda a decisão 151:
+   - O código da peça é o **nome inteiro do arquivo** (ex.: `26-04-022-0A-07-007-01-01`), sem tirar a quantidade.
+   - Em qualquer código, o último pedaço depois do "-" (se for número) é a **quantidade**. Sem número no fim, a quantidade fica 1.
+   - Arquivo reenviado com outra quantidade acha a mesma peça pelo código sem a quantidade e atualiza código, quantidade e arquivo. Arquivo de outro pedido (início `AA-CC-NNN` diferente do projeto) continua ignorado.
+   - As 10 peças já cadastradas (Lote 1 do 26-04-022) tiveram o código refeito a partir do nome do arquivo (UPDATE direto, 08/12).
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

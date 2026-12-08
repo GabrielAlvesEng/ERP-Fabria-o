@@ -38,26 +38,29 @@ export function codigoDoArquivo(nome: string): string {
   return (i > 0 ? nome.slice(0, i) : nome).trim();
 }
 
-// Padrão de nome da Engenharia: 26-04-022-0A-07-007-01-01.dxf
-//   26-04-022 = pedido (projeto) · 0A-07-007-01 = modelagem · 01 (último) = quantidade de peças.
-// O código da peça fica sem a quantidade (26-04-022-0A-07-007-01). Fora do padrão: nome inteiro e quantidade nula.
-export function lerNomePeca(nome: string): { codigo: string; pedido: string | null; quantidade: number | null } {
-  const base = codigoDoArquivo(nome).replace(/\s+/g, '');
-  const m = /^(\d{2}-\d{2}-\d{3})-((?:[0-9A-Za-z]+-)+)(\d{1,4})$/.exec(base);
-  if (!m || Number(m[3]) <= 0) return { codigo: codigoDoArquivo(nome), pedido: null, quantidade: null };
-  return { codigo: `${m[1]}-${m[2].slice(0, -1)}`, pedido: m[1], quantidade: Number(m[3]) };
+// Nome do arquivo (Gabriel, 08/12): o código da peça é o nome inteiro, quantidade incluída, ex.: 26-04-022-0A-07-007-01-01.
+//   26-04-022 = pedido (projeto) e, em qualquer código, o último pedaço depois do "-" é a quantidade de peças.
+// "base" é o código sem a quantidade: serve para achar a mesma peça quando o arquivo volta com outra quantidade.
+export function lerNomePeca(nome: string): { codigo: string; base: string; pedido: string | null; quantidade: number | null } {
+  const codigo = codigoDoArquivo(nome).replace(/\s+/g, '');
+  const pedido = /^(\d{2}-\d{2}-\d{3})(?:-|$)/.exec(codigo)?.[1] ?? null;
+  const m = /^(.+)-(\d{1,4})$/.exec(codigo);
+  if (!m || Number(m[2]) <= 0) return { codigo, base: codigo, pedido, quantidade: null };
+  return { codigo, base: m[1], pedido, quantidade: Number(m[2]) };
 }
+// Código da peça sem a quantidade (mesma regra do nome do arquivo).
+export const baseDoCodigo = (codigo: string) => lerNomePeca(`${codigo}.x`).base;
 
-const chave = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, ' ').trim();
+const chave = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, '').trim();
 
 // Arquivos arrastados: os que têm o mesmo nome de uma peça (rascunho, devolvida ou na fila) trocam o arquivo dela;
 // os outros viram peças novas.
 export function casarArquivos<P extends { id: string; codigo: string }>(nomes: string[], pecas: P[]):
   { nome: string; peca: P | null; codigo: string; pedido: string | null; quantidade: number | null }[] {
-  const porCodigo = new Map(pecas.map((p) => [chave(p.codigo), p]));
+  const porBase = new Map(pecas.map((p) => [chave(baseDoCodigo(p.codigo)), p]));
   return nomes.map((nome) => {
-    const { codigo, pedido, quantidade } = lerNomePeca(nome);
-    return { nome, codigo, pedido, quantidade, peca: porCodigo.get(chave(codigo)) ?? null };
+    const { codigo, base, pedido, quantidade } = lerNomePeca(nome);
+    return { nome, codigo, pedido, quantidade, peca: porBase.get(chave(base)) ?? null };
   });
 }
 

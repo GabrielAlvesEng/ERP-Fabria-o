@@ -61,7 +61,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
       const arquivo = aceitos.find((f) => f.name === c.nome)!;
       const dados: DadosPeca = { ...extra, ...(c.quantidade ? { quantidade: c.quantidade } : {}) };
       const id = c.peca?.id ?? await criarPeca(projetoId, lote.id, setor, { codigo: c.codigo, forma, necessario_em: lote.prazo, ...dados });
-      if (c.peca && Object.keys(dados).length) await editarPeca(id, dados);
+      if (c.peca) await editarPeca(id, { ...dados, codigo: c.codigo });
       await enviarArquivo(id, arquivo);
       if (c.peca) trocados++; else novas++;
     }
@@ -182,7 +182,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
               {doSetor.length === 0 ? (
                 <Vazio>
                   <FileUp className="mx-auto mb-2 text-suave" size={28} />
-                  {editar && aberto ? <>Use "Adicionar pasta" ou arraste aqui os arquivos {info.arquivo} de {info.rotulo.toLowerCase()} do {lote.nome}.<br />No padrão 26-04-022-0A-07-007-01-01, o último número é a quantidade.</> : 'Nenhuma peça neste lote.'}
+                  {editar && aberto ? <>Use "Adicionar pasta" ou arraste aqui os arquivos {info.arquivo} de {info.rotulo.toLowerCase()} do {lote.nome}.<br />O código é o nome do arquivo; o último número depois do "-" é a quantidade.</> : 'Nenhuma peça neste lote.'}
                 </Vazio>
               ) : (
                 <TabelaPecas pecas={doSetor} setor={setor} editar={editar} sel={sel} trocar={trocar} todos={marcaveis}
@@ -375,7 +375,7 @@ function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar
                       <td className="px-3 py-1.5 font-mono text-xs">{l.codigo}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{l.quantidade ?? <span className="text-suave">1</span>}</td>
                       <td className="px-3 py-1.5">{outro ? <Selo cor="vermelho">Outro pedido ({l.pedido}), ignorado</Selo> : l.peca ? <Selo cor="amarelo">Troca o arquivo da peça</Selo> : <Selo cor="verde">Nova</Selo>}
-                        {!l.pedido && !outro && <span className="ml-1 text-xs text-suave">fora do padrão</span>}</td>
+                        {!l.quantidade && !outro && <span className="ml-1 text-xs text-suave">sem quantidade no nome (fica 1)</span>}</td>
                     </tr>
                   );
                 })}
@@ -383,7 +383,7 @@ function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar
             </table>
           </div>
         )}
-        <p className="text-xs text-suave">Padrão do nome: 26-04-022-0A-07-007-01-01 (pedido, modelagem e, no fim, a quantidade). Arquivo fora do padrão entra com quantidade 1 e o nome inteiro como código.</p>
+        <p className="text-xs text-suave">O código da peça é o nome inteiro do arquivo (ex.: 26-04-022-0A-07-007-01-01). O último número depois do "-" é sempre a quantidade; se não houver, fica 1.</p>
         <div className="flex justify-end gap-2"><Botao variante="secundario" onClick={fechar}>Cancelar</Botao>
         <Botao onClick={confirmar} disabled={salvando || !validas.length || !material.trim() || (exigeMedida && !espessura.trim())}>
           <FolderOpen size={14} /> Adicionar {validas.length} peça(s)

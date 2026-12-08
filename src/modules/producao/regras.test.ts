@@ -38,18 +38,19 @@ describe('peças de produção', () => {
     expect(moduloDoSetor('laser_tubo')).toBe('laser');
   });
   it('lê pedido, código e quantidade do nome do arquivo', () => {
-    expect(lerNomePeca('26-04-022-0A-07-007-01-01.dxf')).toEqual({ codigo: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 1 });
-    expect(lerNomePeca('26-04-022-0A-07-007-01-12.DXF')).toEqual({ codigo: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 12 });
-    expect(lerNomePeca('flange.dxf')).toEqual({ codigo: 'flange', pedido: null, quantidade: null });
-    expect(lerNomePeca('26-04-022.dxf').quantidade).toBeNull();
-    const r = casarArquivos(['26-04-022-0A-07-007-01-04.dxf'], [{ id: 'a', codigo: '26-04-022-0A-07-007-01' }]);
+    expect(lerNomePeca('26-04-022-0A-07-007-01-01.dxf')).toEqual({ codigo: '26-04-022-0A-07-007-01-01', base: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 1 });
+    expect(lerNomePeca('26-04-022-0A-07-007-01-12.DXF').quantidade).toBe(12);
+    expect(lerNomePeca('26-061-EPP-0A-01-001-03-01-R0-3.dxf')).toEqual({ codigo: '26-061-EPP-0A-01-001-03-01-R0-3', base: '26-061-EPP-0A-01-001-03-01-R0', pedido: null, quantidade: 3 });
+    expect(lerNomePeca('flange.dxf')).toEqual({ codigo: 'flange', base: 'flange', pedido: null, quantidade: null });
+    expect(lerNomePeca('26-04-022.dxf').quantidade).toBe(22);
+    const r = casarArquivos(['26-04-022-0A-07-007-01-04.dxf'], [{ id: 'a', codigo: '26-04-022-0A-07-007-01-01' }]);
     expect(r[0].peca?.id).toBe('a'); expect(r[0].quantidade).toBe(4);
   });
   it('casa arquivo com peça pelo nome', () => {
     expect(codigoDoArquivo('26-01-001 P-01.dxf')).toBe('26-01-001 P-01');
-    const r = casarArquivos(['P-01.dxf', 'p_02.dxf', 'P-03.dxf'], [{ id: 'a', codigo: 'P-01' }, { id: 'b', codigo: 'P 02' }]);
+    const r = casarArquivos(['P1-01.dxf', 'p_2-01.dxf', 'P3-01.dxf'], [{ id: 'a', codigo: 'P1-02' }, { id: 'b', codigo: 'P 2-01' }]);
     expect(r.map((x) => x.peca?.id ?? null)).toEqual(['a', 'b', null]);
-    expect(r[2].codigo).toBe('P-03');
+    expect(r[2].codigo).toBe('P3-01');
   });
   it('situação e andamento', () => {
     expect(situacao({ ...base, feito: 4 }, 'laser').rotulo).toBe('Parcial 4/10');
