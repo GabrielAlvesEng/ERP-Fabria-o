@@ -91,7 +91,6 @@ export function PedidoReceberPage() {
             {editar && p.empresa_id && <button onClick={() => setModal({ t: 'cliente' })} className="rounded p-1 text-suave hover:bg-pagina hover:text-texto" aria-label="Editar"><Settings2 size={15} /></button>}</div>
           {!p.empresa_id ? <p className="text-sm text-suave">Cliente sem cadastro de empresa.</p> : (
             <ul className="space-y-0.5 text-sm">
-              <li>ISS: {cf ? (cf.retem_iss ? `retido pelo cliente (${String(cf.iss_aliquota).replace('.', ',')}%)` : 'não retido') : 'retido 5% (padrão)'}</li>
               <li>Prazo padrão: {cf?.prazo_dias != null ? `${cf.prazo_dias} dias` : 'não definido'}</li>
               {cf?.email_nf && <li>E-mail da NF: {cf.email_nf}</li>}
               {cf?.observacoes && <li className="text-suave">{cf.observacoes}</li>}

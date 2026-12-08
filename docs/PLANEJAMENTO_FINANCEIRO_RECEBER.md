@@ -112,3 +112,28 @@ Boleto e conciliação bancária automática, NF de produto (NF-e de venda de ma
 5. Existe faturamento sem proposta, às vezes pequeno: incluir "Faturamento avulso" (cliente e valor digitados) que pode sair como NF (mensagem ao escritório) ou como **recibo simples** gerado em PDF pelo ERP.
 6. Ler o PDF da NF automaticamente: sim.
 7. Só Gabriel e Fabiano por enquanto.
+
+## 9. Segunda rodada (08/12/2026): envio da NF ao cliente e material comprado pelo cliente (aguardando aprovação)
+
+Já feito sem esperar (decisão 153): mensagem no modelo do Gabriel e ISS decidido pelo escritório.
+
+### 9.1 Alerta de envio da NF ao cliente
+Pedido: "a Gelita pede para anexar no sistema deles, a Symrise pede para enviar por email, e etc, tem que ter um alerta para se foi feito isso".
+- No "Faturamento do cliente": **como enviar a NF**: portal do cliente (link), e-mail (endereços) ou outro, com um texto de instrução (ex.: "anexar no portal com o nº do pedido").
+- Quando a NF é anexada, ela fica com a pendência **"Enviar ao cliente"**, mostrando a instrução do cliente.
+- A pendência aparece no sino do Financeiro, no painel (cartão "NF a enviar ao cliente"), na página do pedido e na lista de notas (filtro).
+- Botão **"Marcar como enviada"**: data, quem fez, observação e comprovante opcional (print do portal ou do e-mail). Fica no histórico.
+- Para e-mail, um botão abre o e-mail já preenchido (destinatário, assunto com nº da NF e pedido); o PDF é anexado à mão. Enviar direto pelo ERP fica para depois.
+- Migration nova: colunas de envio no cadastro do cliente e na nota.
+
+### 9.2 Material comprado pelo cliente
+Pedido: "fechamos o pedido por 300mil e o cliente vai comprar o material pra gente, por exemplo, 100mil... vamos receber somente 200mil".
+- No pedido a receber, um quadro **"Material fornecido pelo cliente"** com uma ou mais linhas: descrição, valor e referência (NF ou pedido do fornecedor). Pode ser lançado a qualquer momento, inclusive depois de faturar parte.
+- **Valor a faturar = valor aprovado − material do cliente** (300 − 100 = 200). O saldo, o % faturado, o Kanban de Vendas (Emitido NF / Pago) e o selo de Vendas passam a usar esse valor. O valor aprovado da proposta não muda.
+- Não deixa o material passar do que ainda não foi faturado; lançar e desfazer exigem motivo e ficam no histórico e na auditoria.
+- Migration nova: tabela de abatimentos ligada ao pedido e ajuste de `fin_receber_sync` e `fin_faturar`.
+
+### Perguntas
+1. O material do cliente costuma ser conhecido já na aprovação (dá para pôr na janela de aprovação em Vendas) ou só aparece depois? Proposta: lançar no Financeiro, a qualquer momento.
+2. O envio da NF ao cliente é sempre você ou o Fabiano, ou o escritório às vezes manda direto (aí a pendência não faz sentido para aquele cliente)?
+

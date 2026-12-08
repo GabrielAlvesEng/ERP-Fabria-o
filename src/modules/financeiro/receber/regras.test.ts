@@ -27,16 +27,18 @@ describe('resumo do pedido', () => {
 });
 
 describe('mensagem ao escritório', () => {
-  it('traz tomador, pedido, valor parcial, vencimento e banco', () => {
-    const m = montarMensagem({ cliente: 'CLIENTE TESTE LTDA', cnpj: '11222333000181', pedidoCliente: '123', propostaCodigo: '26-01-001',
-      descricao: descricaoSugerida('123', 'Montagem', true), valor: 400, vencimento: '2027-01-02', prazoDias: 28, total: 1000, jaFaturado: 0,
-      dadosBancarios: 'BANCO X - AG 1', issRetido: true, issAliquota: 5 });
-    expect(m).toContain('CNPJ 11.222.333/0001-81');
-    expect(m).toContain('Pedido: 123 · proposta 26-01-001');
-    expect(m).toContain('Descrição: PEDIDO 123 SERVIÇO PRESTADO Parcial Montagem');
-    expect(m).toMatch(/Valor: R\$\s400,00 \(parcial; total do pedido R\$\s1\.000,00\)/);
-    expect(m).toContain('Vencimento: 02/01/2027 (28 dias)');
-    expect(m).toContain('ISS: retido pelo tomador (5%)');
+  it('segue o modelo do Gabriel, sem ISS', () => {
+    const m = montarMensagem({ cliente: 'CLIENTE TESTE LTDA', cnpj: '11222333000181',
+      descricao: descricaoSugerida('123', 'Montagem', false), valor: 57952.27, vencimento: '2027-01-07', prazoDias: 30,
+      dadosBancarios: 'BANCO X - AG 1' });
+    expect(m).toBe([
+      'Emitir NFS-e – Fabriaço',
+      'Tomador: CLIENTE TESTE LTDA – CNPJ 11.222.333/0001-81',
+      'Descrição: PEDIDO 123 SERVIÇO PRESTADO Montagem',
+      'Valor: R$ 57.952,27',
+      'Vencimento: 07/01/2027 (30 dias)',
+      'Dados bancários: BANCO X - AG 1',
+    ].join('\n'));
   });
 });
 

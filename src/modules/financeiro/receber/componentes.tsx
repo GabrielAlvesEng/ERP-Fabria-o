@@ -82,18 +82,14 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
   const [valorTxt, setValorTxt] = useState('');
   const prazo = pedido.prazo_dias ?? cf?.prazo_dias ?? null;
   const [vencimento, setVencimento] = useState(prazo != null ? somarDias(hojeISO(), prazo) : '');
-  const [issRetido, setIssRetido] = useState(cf?.retem_iss ?? true);
-  const [aliquota, setAliquota] = useState(String(cf?.iss_aliquota ?? 5).replace('.', ','));
   const [motivo, setMotivo] = useState('');
   const valor = modo === 'saldo' ? r.saldoFaturar : modo === 'pct' ? Math.round(r.total * (pct ?? 0)) / 100 : lerValor(valorTxt);
   const parcial = valor < r.total - 0.005 || jaPedido > 0;
   const [descricao, setDescricao] = useState(descricaoSugerida(pedido.pedido_cliente, pedido.titulo, r.saldoFaturar < r.total - 0.005));
   const excede = valor > r.saldoFaturar + 0.005;
-  const aliq = lerValor(aliquota) || 0;
   const mensagem = montarMensagem({
-    cliente: pedido.cliente_nome, cnpj: pedido.cliente_cnpj, pedidoCliente: pedido.pedido_cliente, propostaCodigo: pedido.proposta_codigo,
-    descricao, valor: valor || 0, vencimento: vencimento || null, prazoDias: prazo, total: r.total, jaFaturado: jaPedido,
-    dadosBancarios: banco, issRetido, issAliquota: aliq,
+    cliente: pedido.cliente_nome, cnpj: pedido.cliente_cnpj,
+    descricao, valor: valor || 0, vencimento: vencimento || null, prazoDias: prazo, dadosBancarios: banco,
   });
   const [feito, setFeito] = useState<string | null>(null);
   const { erro, setErro, salvando, executar } = useSalvar(onFechar);
@@ -105,8 +101,8 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
     if (excede && motivo.trim().length < 5) return setErro('O valor passa do saldo a faturar. Informe o motivo (ex.: aditivo).');
     await executar(async () => {
       const id = await faturar(pedido.id, {
-        tipo, valor, descricao: descricao.trim(), vencimento: vencimento || null, iss_retido: tipo === 'nfse' && issRetido,
-        iss_aliquota: aliq, mensagem: tipo === 'nfse' ? mensagem : '', motivo_excedente: excede ? motivo.trim() : '',
+        tipo, valor, descricao: descricao.trim(), vencimento: vencimento || null, iss_retido: false,
+        iss_aliquota: null, mensagem: tipo === 'nfse' ? mensagem : '', motivo_excedente: excede ? motivo.trim() : '',
       });
       setFeito(id);
     }, false);
@@ -179,18 +175,9 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
         <Campo rotulo="Descrição do serviço (vai na NF)"><AreaTexto value={descricao} onChange={(e) => setDescricao(e.target.value)} rows={2} /></Campo>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo rotulo={`Vencimento${prazo != null ? ` (prazo ${prazo} dias)` : ''}`}><CampoData value={vencimento} onChange={setVencimento} /></Campo>
-          {tipo === 'nfse' && (
-            <Campo rotulo="ISS">
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm"><input type="checkbox" checked={issRetido} onChange={(e) => setIssRetido(e.target.checked)} /> Retido pelo cliente</label>
-                {issRetido && <Entrada value={aliquota} onChange={(e) => setAliquota(e.target.value)} className="w-16 text-right" aria-label="Alíquota do ISS" />}
-                {issRetido && <span className="text-sm">%</span>}
-              </div>
-            </Campo>
-          )}
         </div>
         {tipo === 'nfse' && valor > 0 && (
-          <p className="text-xs text-suave">A receber (estimado): {moeda(valor - (issRetido ? Math.round(valor * aliq) / 100 : 0))}{issRetido ? ` (menos ISS de ${moeda(Math.round(valor * aliq) / 100)})` : ''}. O valor certo vem da nota anexada.</p>
+          <p className="text-xs text-suave">ISS e outras retenções o escritório define na nota. O valor líquido a receber vem da NF anexada.</p>
         )}
         {parcial && <p className="text-xs text-suave">Faturamento parcial: o restante continua no saldo a faturar.</p>}
         {erro && <Aviso>{erro}</Aviso>}
@@ -410,17 +397,14 @@ export function EditarPedidoModal({ pedido, onFechar }: { pedido: Pedido; onFech
   );
 }
 
-// ---------- Faturamento do cliente (ISS e prazo, resposta 2) ----------
+// ---------- Faturamento do cliente (prazo, e-mail e observações; o ISS fica com o escritório desde 08/12/2026) ----------
 export function ClienteFaturamentoModal({ empresaId, nome, atual, onFechar }: { empresaId: string; nome: string; atual?: ClienteFaturamento; onFechar: () => void }) {
   const [f, setF] = useState<ClienteFaturamento>(atual ?? { empresa_id: empresaId, retem_iss: true, iss_aliquota: 5, prazo_dias: null, email_nf: '', observacoes: '' });
-  const [aliq, setAliq] = useState(String(f.iss_aliquota).replace('.', ','));
   const { erro, salvando, executar } = useSalvar(onFechar);
   return (
     <Modal aberto titulo={`Faturamento · ${nome}`} onFechar={onFechar}>
       <div className="space-y-3">
-        <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={f.retem_iss} onChange={(e) => setF({ ...f, retem_iss: e.target.checked })} /> O cliente retém o ISS</label>
         <div className="grid gap-3 sm:grid-cols-2">
-          {f.retem_iss && <Campo rotulo="Alíquota do ISS (%)"><Entrada value={aliq} onChange={(e) => setAliq(e.target.value)} /></Campo>}
           <Campo rotulo="Prazo padrão (dias após a NF)"><CampoInteiro valor={f.prazo_dias} onChange={(v) => setF({ ...f, prazo_dias: v })} min={0} max={365} sufixo="dias" /></Campo>
         </div>
         <Campo rotulo="E-mail para a NF"><Entrada value={f.email_nf} onChange={(e) => setF({ ...f, email_nf: e.target.value })} /></Campo>
@@ -428,7 +412,7 @@ export function ClienteFaturamentoModal({ empresaId, nome, atual, onFechar }: { 
         <p className="text-xs text-suave">Vale como sugestão ao faturar; o prazo informado na aprovação da proposta tem preferência e o valor da nota anexada sempre prevalece.</p>
         {erro && <Aviso>{erro}</Aviso>}
         <Rodape onFechar={onFechar} salvando={salvando} rotulo="Salvar"
-          onSalvar={() => executar(() => salvarClienteFaturamento({ ...f, iss_aliquota: lerValor(aliq) || 0 }))} />
+          onSalvar={() => executar(() => salvarClienteFaturamento(f))} />
       </div>
     </Modal>
   );

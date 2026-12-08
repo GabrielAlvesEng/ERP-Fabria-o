@@ -465,6 +465,10 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Botão **Adicionar pasta**: a Engenharia informa material, espessura e forma, seleciona a pasta do computador, confere a prévia (código, quantidade, nova ou troca) e confirma. Vale para os três setores.
 
 152. **Ponto: Meu espelho mais simples (08/12/2026)** (pedido do Gabriel): saem os cartões de resumo (Previsto até hoje, Trabalhado, Saldo do mês, Faltas, Aguardando o RH) da tela do funcionário; o RH continua vendo-os no espelho dele. "Meu espelho" mostra o mês inteiro, e os dias que ainda não chegaram já aparecem com feriado, férias, folga ou outra justificativa lançada pelo RH, ou "Sem expediente". O pedido de ajuste tocando na linha do dia (com período, motivo e foto do atestado) está em planejamento.
+153. **À receber: modelo da mensagem e ISS com o escritório (08/12/2026)** (pedido do Gabriel: "Para enviar para o escritório pode deixar de padrão assim: Emitir NFS-e – Fabriaço / Tomador / Descrição / Valor / Vencimento / Dados bancários" e "Essa parte de ISS (retido) temos que deixar para o escritório ver se precisa ou não"). Altera a decisão 147:
+   - A mensagem segue exatamente o modelo dele: título, tomador com CNPJ, descrição (com o nº do pedido), valor, vencimento com o prazo e dados bancários. Sai a linha de pedido/proposta, a anotação de parcial e a linha de ISS.
+   - O ERP não escolhe mais ISS retido nem alíquota ao faturar, nem no cadastro do cliente. A NF solicitada fica com o valor cheio; ISS, retenções e líquido vêm da NF anexada (leitura do PDF). Colunas de ISS do cliente ficam no banco sem uso.
+   - Dados bancários corrigidos para "BANCO SICREDI - AG 0718 - C/C 13019-5".
 
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 

@@ -311,3 +311,8 @@
 - Telas conferidas com dados simulados (Playwright), inclusive o apontamento salvo sem internet e enviado ao voltar. Typecheck e testes (vitest) passando.
 - **Decisão 151:** "Adicionar pasta" nas Peças de produção (material, espessura e forma para a pasta toda, prévia antes de gravar) e leitura do padrão do nome `26-04-022-0A-07-007-01-01` (pedido, modelagem, quantidade). Sem migration.
 - **Decisão 152:** Ponto, Meu espelho sem os cartões de resumo e com o mês inteiro (dias futuros já mostram feriado, férias, folga e sem expediente).
+
+## 2026-12-08 (Financeiro)
+- **Decisão 153:** mensagem ao escritório no modelo do Gabriel e ISS decidido pelo escritório (sem escolha de ISS no Faturar e no cadastro do cliente). Sem migration. Dados bancários corrigidos para SICREDI no banco.
+- Planejamento do alerta de envio da NF ao cliente e do material comprado pelo cliente na seção 9 de `docs/PLANEJAMENTO_FINANCEIRO_RECEBER.md`, aguardando aprovação.
+

@@ -65,23 +65,20 @@ export function resumoPedido(p: PedidoBase, notas: NotaBase[]) {
 
 // Mensagem para o grupo do escritório (opção 1): para quem, valor, descrição, prazo de pagamento e pedido.
 export interface DadosMensagem {
-  cliente: string; cnpj: string; pedidoCliente: string; propostaCodigo: string; descricao: string; valor: number;
-  vencimento: string | null; prazoDias: number | null; total: number; jaFaturado: number; dadosBancarios: string;
-  issRetido: boolean; issAliquota: number;
+  cliente: string; cnpj: string; descricao: string; valor: number;
+  vencimento: string | null; prazoDias: number | null; dadosBancarios: string;
 }
+// Modelo pedido pelo Gabriel (08/12/2026). Pedido e "parcial" vão na descrição; ISS e retenções o escritório decide.
 export function montarMensagem(d: DadosMensagem): string {
-  const parcial = d.valor < d.total - 0.005 || d.jaFaturado > 0;
   const linhas = [
-    '*Emitir NFS-e – Fabriaço*',
+    'Emitir NFS-e – Fabriaço',
     `Tomador: ${d.cliente}${d.cnpj ? ` – CNPJ ${formatarCNPJ(d.cnpj)}` : ''}`,
-    d.pedidoCliente || d.propostaCodigo ? `Pedido: ${[d.pedidoCliente, d.propostaCodigo && `proposta ${d.propostaCodigo}`].filter(Boolean).join(' · ')}` : '',
     `Descrição: ${d.descricao}`,
-    `Valor: ${moeda(d.valor)}${parcial ? ` (${d.valor >= d.total - d.jaFaturado - 0.005 ? 'última parcial' : 'parcial'}; total do pedido ${moeda(d.total)}${d.jaFaturado > 0 ? `, já faturado ${moeda(d.jaFaturado)}` : ''})` : ''}`,
-    d.issRetido ? `ISS: retido pelo tomador (${String(d.issAliquota).replace('.', ',')}%)` : '',
+    `Valor: ${moeda(d.valor)}`,
     `Vencimento: ${d.vencimento ? dataBR(d.vencimento) : 'a combinar'}${d.prazoDias != null ? ` (${d.prazoDias} dias)` : ''}`,
     d.dadosBancarios ? `Dados bancários: ${d.dadosBancarios}` : '',
   ];
-  return linhas.filter(Boolean).join('\n');
+  return linhas.filter(Boolean).join('\n').replace(/\u00a0/g, ' ');
 }
 
 // Descrição sugerida, no formato que o escritório já usa: "PEDIDO 1.234.567 SERVIÇO PRESTADO Parcial ...".
