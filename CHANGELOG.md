@@ -316,3 +316,4 @@
 - **Decisão 153:** mensagem ao escritório no modelo do Gabriel e ISS decidido pelo escritório (sem escolha de ISS no Faturar e no cadastro do cliente). Sem migration. Dados bancários corrigidos para SICREDI no banco.
 - Planejamento do alerta de envio da NF ao cliente e do material comprado pelo cliente na seção 9 de `docs/PLANEJAMENTO_FINANCEIRO_RECEBER.md`, aguardando aprovação.
 
+- Correção: o bucket `engenharia` só aceitava imagens, e o envio de DXF dava "mime type application/octet-stream is not supported". Migration `20261208000098_engenharia_bucket_arquivos.sql` (aplicada) libera PDF, DXF e IGES e sobe o limite para 50 MB; o envio passa o tipo pela extensão.

@@ -37,11 +37,17 @@ export async function criarPeca(projeto: string, setor: Setor, dados: DadosPeca)
 export const editarPeca = async (id: string, dados: DadosPeca) => { ok(await supabase.from('prod_pecas').update(dados).eq('id', id)); };
 export const excluirPeca = async (id: string) => { ok(await supabase.from('prod_pecas').update({ excluido_em: new Date().toISOString() }).eq('id', id)); };
 
+// Tipo enviado ao Storage pela extensão (o navegador costuma mandar DXF/IGES sem tipo ou com um tipo qualquer).
+function tipoDoArquivo(nome: string): string {
+  const ext = nome.slice(nome.lastIndexOf('.') + 1).toLowerCase();
+  return ext === 'pdf' ? 'application/pdf' : ext === 'dxf' ? 'application/dxf' : ext === 'igs' || ext === 'iges' ? 'model/iges' : 'application/octet-stream';
+}
+
 // Arquivo da peça: bucket 'engenharia', pasta producao/<id da peça>/.
 export async function enviarArquivo(pecaId: string, arquivo: File): Promise<void> {
   const nome = arquivo.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_');
   const caminho = `producao/${pecaId}/${Date.now()}_${nome}`;
-  const { error } = await supabase.storage.from('engenharia').upload(caminho, arquivo, { contentType: arquivo.type || 'application/octet-stream' });
+  const { error } = await supabase.storage.from('engenharia').upload(caminho, arquivo, { contentType: tipoDoArquivo(arquivo.name) });
   if (error) throw error;
   ok(await supabase.rpc('prod_registrar_arquivo', { p_peca: pecaId, p_caminho: caminho, p_nome: arquivo.name }));
 }
