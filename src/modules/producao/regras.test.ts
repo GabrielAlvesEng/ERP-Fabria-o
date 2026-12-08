@@ -7,7 +7,9 @@ const base = { status: 'liberada' as const, destino: 'interno' as const, quantid
 describe('peças de produção', () => {
   it('aceita só o arquivo de cada setor', () => {
     expect(arquivoAceito('laser', 'P-01.DXF')).toBe(true);
-    expect(arquivoAceito('laser', 'P-01.iges')).toBe(true);
+    expect(arquivoAceito('laser', 'P-01.iges')).toBe(false);
+    expect(arquivoAceito('laser_tubo', 'T-01.IGS')).toBe(true);
+    expect(arquivoAceito('laser_tubo', 'T-01.dxf')).toBe(false);
     expect(arquivoAceito('laser', 'P-01.pdf')).toBe(false);
     expect(arquivoAceito('dobra', 'P-01.pdf')).toBe(true);
     expect(arquivoAceito('usinagem', 'eixo.dxf')).toBe(false);
@@ -28,7 +30,7 @@ describe('peças de produção', () => {
     expect(podeEnviarLote([]).ok).toBe(false);
     expect(podeEnviarLote([{ destino: 'interno', arquivo_caminho: null }]).motivo).toBe('1 peça(s) sem arquivo.');
     expect(podeEnviarLote([{ destino: 'interno', arquivo_caminho: 'a' }, { destino: 'terceiro', arquivo_caminho: null }]).ok).toBe(true);
-    expect(arquivoAceito('laser_tubo', 'T-01.step')).toBe(true);
+    expect(arquivoAceito('laser_tubo', 'T-01.step')).toBe(false);
     expect(arquivoAceito('laser', 'T-01.step')).toBe(false);
     expect(moduloDoSetor('laser_tubo')).toBe('laser');
   });

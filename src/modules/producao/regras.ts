@@ -5,14 +5,14 @@ export type Setor = 'laser' | 'laser_tubo' | 'dobra' | 'usinagem';
 export type StatusPeca = 'rascunho' | 'liberada' | 'concluida' | 'devolvida';
 
 export const SETORES: { id: Setor; rotulo: string; arquivo: string; aceita: string; feito: string; feitos: string }[] = [
-  { id: 'laser', rotulo: 'Laser chapa', arquivo: 'DXF ou IGES', aceita: '.dxf,.igs,.iges,.DXF,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
-  { id: 'laser_tubo', rotulo: 'Laser tubo', arquivo: 'DXF, IGES ou STEP', aceita: '.dxf,.igs,.iges,.stp,.step,.DXF,.IGS,.IGES,.STP,.STEP', feito: 'Cortado', feitos: 'Cortados' },
+  { id: 'laser', rotulo: 'Laser chapa', arquivo: 'DXF', aceita: '.dxf,.DXF', feito: 'Cortado', feitos: 'Cortados' },
+  { id: 'laser_tubo', rotulo: 'Laser tubo', arquivo: 'IGES', aceita: '.igs,.iges,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
   { id: 'dobra', rotulo: 'Dobra', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Dobrado', feitos: 'Dobrados' },
   { id: 'usinagem', rotulo: 'Usinagem', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Usinado', feitos: 'Usinados' },
 ];
 export const infoSetor = (s: Setor) => SETORES.find((x) => x.id === s)!;
 
-export const EXTENSOES: Record<Setor, string[]> = { laser: ['dxf', 'igs', 'iges'], laser_tubo: ['dxf', 'igs', 'iges', 'stp', 'step'], dobra: ['pdf'], usinagem: ['pdf'] };
+export const EXTENSOES: Record<Setor, string[]> = { laser: ['dxf'], laser_tubo: ['igs', 'iges'], dobra: ['pdf'], usinagem: ['pdf'] };
 
 // Permissão (módulo) de cada setor: o laser tubo usa a do laser (mesma página, aba Tubo).
 export const moduloDoSetor = (s: Setor) => (s === 'laser_tubo' ? 'laser' : s);
