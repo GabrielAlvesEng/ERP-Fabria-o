@@ -17,6 +17,7 @@ describe('transições do Kanban', () => {
   it('voltar para À enviar cria revisão', () => {
     expect(tipoTransicao('Enviados', 'À enviar')).toBe('reabrir');
     expect(tipoTransicao('Reprovado', 'À enviar')).toBe('reabrir');
+    expect(tipoTransicao('Reprovado', 'Aprovado')).toBe('aprovar');
   });
   it('etapas finais são do Financeiro e em ordem', () => {
     expect(tipoTransicao('Aprovado', 'Finalizado')).toBe('financeiro');

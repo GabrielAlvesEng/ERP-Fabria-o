@@ -14,7 +14,7 @@ import {
 // desativa ou reativa e escolhe perfis e ajustes. O ERP nunca guarda senhas. Quem garante as regras é o banco.
 // Quem não tem e-mail entra por usuário, com uma senha provisória que o RH entrega em mãos (decisão 106).
 const ACOES = ['ler', 'criar', 'editar', 'aprovar', 'excluir', 'critica'] as const;
-const ROTULO_MODULO: Record<string, string> = { vendas: 'Vendas', engenharia: 'Engenharia', almoxarifado: 'Almoxarifado', rh: 'RH', admin: 'Administração', financeiro: 'Financeiro', compras: 'Compras', comunicacao: 'Comunicação' };
+const ROTULO_MODULO: Record<string, string> = { vendas: 'Vendas', engenharia: 'Engenharia', almoxarifado: 'Almoxarifado', rh: 'RH', admin: 'Administração', financeiro: 'Financeiro', compras: 'Compras', comunicacao: 'Comunicação', laser: 'Laser', dobra: 'Dobra', usinagem: 'Usinagem', munck: 'Munck' };
 const ROTULO_ACAO: Record<string, string> = { ler: 'Ler', criar: 'Criar', editar: 'Editar', aprovar: 'Aprovar', excluir: 'Excluir', critica: 'Crítica' };
 
 export function AcessoFicha({ funcionario }: { funcionario: Funcionario }) {

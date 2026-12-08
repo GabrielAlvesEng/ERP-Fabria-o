@@ -264,3 +264,11 @@ Fonte de verdade: `supabase/migrations/`. Este resumo acompanha as migrations.
 - `fin_recebimentos` (com estorno) e `fin_receber_eventos` (histórico). Configuração `financeiro_dados_bancarios`.
 - Funções: `fin_faturar`, `fin_registrar_nf`, `fin_cancelar_nota`, `fin_registrar_recebimento`, `fin_estornar_recebimento`, `fin_criar_avulso`, `fin_editar_receber`, `fin_definir_prazo_pedido`, `fin_definir_dados_bancarios`, `fin_receber_sync` (move o Kanban de Vendas), `vendas_faturamento` (só percentuais, para Vendas), `reais`. Leitura com financeiro.ler; tudo grava por função.
 
+## Peças de produção (`20261208000096_producao_pecas.sql`, decisão 149)
+- `prod_pecas`: projeto_id, setor (laser/dobra/usinagem), codigo, descricao, material, espessura, forma (chapa/tubo/perfil/barra), quantidade, feito, prioridade, necessario_em, observacoes, arquivo (caminho no bucket `engenharia` em `producao/<peca>/`, nome), revisao, revisado, status (rascunho/liberada/concluida/devolvida), destino (interno/terceiro), devolvida_motivo, requisicao_id/requisicao_item_id (Compras), exclusão lógica. Gatilho `prod_pecas_proteger`.
+- `prod_peca_arquivos` (revisões do arquivo) e `prod_peca_eventos` (histórico).
+- Funções: `prod_registrar_arquivo`, `prod_liberar`, `prod_terceirizar` (cria RC de serviço por `compras_solicitar`), `prod_apontar`, `prod_reabrir`, `prod_devolver`, `prod_pecas_listar(setor, projeto)`. Leitura por `prod_pode_ler(setor)` (engenharia ou o setor).
+
+## Munck (`20261208000097_munck.sql`, decisão 150)
+- `munck_valores` (valor da hora por cliente), `munck_agendamentos` (data, horário, cliente, local, operador, veículo, `compromisso_id` → Agenda, cancelamento), `munck_apontamentos` (id gerado no celular, data, horários, intervalo, horas, descrição, responsável do cliente, assinatura PNG em base64, assinado_em, pacote_id, correção/cancelamento com motivo), `munck_pacotes` (cliente, horas, valor da hora, acréscimos, total, `receber_id` → fin_receber).
+- Funções: `munck_inicio`, `munck_agendar`, `munck_cancelar_agendamento`, `munck_registrar_apontamento` (idempotente), `munck_corrigir_apontamento`, `munck_cancelar_apontamento`, `munck_definir_valor`, `munck_pode_fechar` (só permissão individual munck.aprovar), `munck_fechar_pacote` (cria à receber avulso), `munck_pacotes_listar`, `num_br`.

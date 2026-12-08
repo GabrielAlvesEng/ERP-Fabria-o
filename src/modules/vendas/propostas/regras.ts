@@ -25,7 +25,8 @@ export function tipoTransicao(de: StatusProposta, para: StatusProposta): TipoTra
     if (para === 'À enviar') return 'reabrir';
     return 'proibida';
   }
-  if (de === 'Reprovado') return para === 'À enviar' ? 'reabrir' : 'proibida';
+  // Decisão 148: a reprovada pode ser aprovada depois, com a mesma tela de aprovação.
+  if (de === 'Reprovado') return para === 'À enviar' ? 'reabrir' : para === 'Aprovado' ? 'aprovar' : 'proibida';
   if ((de === 'Aprovado' && para === 'Finalizado') || (de === 'Finalizado' && para === 'Emitido NF') || (de === 'Emitido NF' && para === 'Pago')) {
     return 'financeiro';
   }

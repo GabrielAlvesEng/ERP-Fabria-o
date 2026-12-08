@@ -1,0 +1,87 @@
+// Regras puras das peças de produção (decisão 149): Laser, Dobra e Usinagem, independentes entre si.
+
+export type Setor = 'laser' | 'dobra' | 'usinagem';
+export type StatusPeca = 'rascunho' | 'liberada' | 'concluida' | 'devolvida';
+
+export const SETORES: { id: Setor; rotulo: string; arquivo: string; aceita: string; feito: string; feitos: string }[] = [
+  { id: 'laser', rotulo: 'Laser', arquivo: 'DXF ou IGES', aceita: '.dxf,.igs,.iges,.DXF,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
+  { id: 'dobra', rotulo: 'Dobra', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Dobrado', feitos: 'Dobrados' },
+  { id: 'usinagem', rotulo: 'Usinagem', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Usinado', feitos: 'Usinados' },
+];
+export const infoSetor = (s: Setor) => SETORES.find((x) => x.id === s)!;
+
+export const EXTENSOES: Record<Setor, string[]> = { laser: ['dxf', 'igs', 'iges'], dobra: ['pdf'], usinagem: ['pdf'] };
+
+export function extensao(nome: string): string {
+  const i = nome.lastIndexOf('.');
+  return i < 0 ? '' : nome.slice(i + 1).toLowerCase();
+}
+export const arquivoAceito = (setor: Setor, nome: string) => EXTENSOES[setor].includes(extensao(nome));
+
+// Código da peça a partir do nome do arquivo: "26-01-001 P-01.dxf" → "26-01-001 P-01".
+export function codigoDoArquivo(nome: string): string {
+  const i = nome.lastIndexOf('.');
+  return (i > 0 ? nome.slice(0, i) : nome).trim();
+}
+
+const chave = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, ' ').trim();
+
+// Arquivos arrastados: os que têm o mesmo nome de uma peça (rascunho, devolvida ou na fila) trocam o arquivo dela;
+// os outros viram peças novas.
+export function casarArquivos<P extends { id: string; codigo: string }>(nomes: string[], pecas: P[]): { nome: string; peca: P | null; codigo: string }[] {
+  const porCodigo = new Map(pecas.map((p) => [chave(p.codigo), p]));
+  return nomes.map((nome) => {
+    const codigo = codigoDoArquivo(nome);
+    return { nome, codigo, peca: porCodigo.get(chave(codigo)) ?? null };
+  });
+}
+
+export interface PecaResumo {
+  status: StatusPeca; destino: 'interno' | 'terceiro'; quantidade: number; feito: number; compras_status: string | null;
+}
+
+// Feita: concluída em casa ou recebida do terceiro.
+export const pecaFeita = (p: PecaResumo) => (p.destino === 'terceiro' ? p.compras_status === 'recebido' : p.status === 'concluida');
+
+export type Situacao = { rotulo: string; cor: 'cinza' | 'roxo' | 'verde' | 'vermelho' | 'amarelo' | 'azul' };
+export function situacao(p: PecaResumo & { revisado?: boolean }, setor: Setor): Situacao {
+  if (p.destino === 'terceiro') {
+    if (p.compras_status === 'recebido') return { rotulo: 'Recebida do terceiro', cor: 'verde' };
+    if (p.compras_status === 'comprado') return { rotulo: 'No terceiro', cor: 'azul' };
+    if (p.compras_status === 'cancelado') return { rotulo: 'Cancelada em Compras', cor: 'vermelho' };
+    return { rotulo: 'Compras orçando', cor: 'amarelo' };
+  }
+  if (p.status === 'rascunho') return { rotulo: 'Rascunho', cor: 'cinza' };
+  if (p.status === 'devolvida') return { rotulo: 'Devolvida', cor: 'vermelho' };
+  if (p.status === 'concluida') return { rotulo: infoSetor(setor).feito, cor: 'verde' };
+  if (p.feito > 0) return { rotulo: `Parcial ${fmtQtd(p.feito)}/${fmtQtd(p.quantidade)}`, cor: 'roxo' };
+  return { rotulo: p.revisado ? 'Revisado' : 'Na fila', cor: p.revisado ? 'amarelo' : 'roxo' };
+}
+
+// Andamento do projeto por setor: feitas / total (sem rascunho).
+export function progresso(pecas: PecaResumo[]): { feitas: number; total: number } {
+  const validas = pecas.filter((p) => p.status !== 'rascunho');
+  return { feitas: validas.filter(pecaFeita).length, total: validas.length };
+}
+
+export const fmtQtd = (n: number) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+
+// Agrupamentos da fila do operador.
+export type Agrupar = 'material' | 'espessura' | 'projeto';
+export function agrupar<P extends { material: string; espessura: string; projeto_codigo: string; projeto_titulo: string; forma: string }>(
+  pecas: P[], modo: Agrupar,
+): { chave: string; titulo: string; pecas: P[] }[] {
+  const grupos = new Map<string, { chave: string; titulo: string; pecas: P[] }>();
+  for (const p of pecas) {
+    let k: string; let t: string;
+    if (modo === 'projeto') { k = p.projeto_codigo; t = `${p.projeto_codigo} · ${p.projeto_titulo}`; }
+    else if (modo === 'espessura') { k = chave(p.espessura) || '~'; t = p.espessura ? `Espessura ${p.espessura}` : 'Sem espessura'; }
+    else {
+      const partes = [p.material || 'Sem material', p.espessura, p.forma ? (p.forma === 'chapa' ? 'Chapa' : p.forma === 'tubo' ? 'Tubo' : p.forma) : ''].filter(Boolean);
+      k = chave(`${p.material}|${p.espessura}|${p.forma}`) || '~'; t = partes.join(' · ');
+    }
+    if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: t, pecas: [] });
+    grupos.get(k)!.pecas.push(p);
+  }
+  return [...grupos.values()].sort((a, b) => (a.chave === '~' ? 1 : b.chave === '~' ? -1 : a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true })));
+}

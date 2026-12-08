@@ -302,3 +302,10 @@
 - Telas: À receber (lista e detalhe do pedido), Faturar com mensagem para o escritório e recibo simples, Anexar NF com leitura do PDF (pdfjs-dist 4.10.38, carregado só quando usado; testado com uma NFS-e real fora do repositório), Dar baixa, estorno, cancelamento, faturamento avulso, faturamento por cliente, dados bancários, Notas fiscais; painel e sino do Financeiro com o À receber.
 - Vendas: campo "Prazo de pagamento" na aprovação e selo "Faturado X%" no Kanban.
 - A migration 73 (decisão 112) continua não aplicada, aguardando o Gabriel.
+
+## 2026-12-08 (Menu, Vendas, Produção e Munck)
+- **Decisão 148:** RH e Financeiro em "Módulos operacionais"; proposta reprovada pode ser aprovada pela mesma janela (migration 95); aba Propostas logo após o Dashboard.
+- **Decisão 149:** páginas Laser, Dobra e Usinagem e aba "Peças de produção" no projeto da Engenharia (listas independentes, arquivos casados pelo nome, Liberar, Terceirizar para Compras, marcar feito/parcial, devolver, baixar ZIP). Migration 96.
+- **Decisão 150:** página Munck (agenda ligada à Agenda, apontamento no celular com assinatura e fila sem internet, lista de apontamentos com comprovante, fechamento de pacote por cliente que cria à receber avulso). Migration 97; permissão "Munck: aprovar" dada ao Gabriel e ao Pedro.
+- Migrations `20261208000095` a `97` aplicadas no Supabase (ref `iobfyuscyzyjxmcwcqwj`) e testadas em transações desfeitas. Service worker passa a guardar o app para abrir sem internet; login e permissões ficam guardados no aparelho para o apontamento offline.
+- Telas conferidas com dados simulados (Playwright), inclusive o apontamento salvo sem internet e enviado ao voltar. Typecheck e testes (vitest) passando.

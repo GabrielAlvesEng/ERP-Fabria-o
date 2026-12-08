@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, Clock, Cog, IdCard, ListChecks, Lock, LogOut, Megaphone, Menu, Moon, ShieldCheck, ShoppingCart, Sun, Wallet, Warehouse, X } from 'lucide-react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, Clock, Cog, Drill, FoldVertical, IdCard, Scissors, Truck, ListChecks, Lock, LogOut, Megaphone, Menu, Moon, ShieldCheck, ShoppingCart, Sun, Wallet, Warehouse, X } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { useAno } from './AnoContext';
 import { aplicarTema, lerTema, type Tema } from './tema';
@@ -19,15 +19,24 @@ import { useTarefas, useTarefasAoVivo } from '@/modules/tarefas/api';
 import { novasPara } from '@/modules/tarefas/regras';
 import { useAgendaAoVivo, useNovosAgenda } from '@/modules/agenda/api';
 import { AgendaSino, LembretesAgenda } from '@/modules/agenda/Lembretes';
+import { useFilaMunck } from '@/modules/munck/api';
 
 // Um item por módulo. As áreas de cada módulo ficam em abas superiores dentro dele.
 // Decisão 78: o menu é dividido em Operacionais (a operação dos projetos: Vendas, Engenharia, Fabricação...)
-// e Administrativos (RH, Financeiro, Administração...). Módulos novos entram no grupo certo.
+// e Administrativos (decisão 148: só o que é de cada pessoa, como Ponto, Tarefas, Agenda, mais a Administração do sistema).
 const modulos = [
   { to: '/vendas', rotulo: 'Vendas', icone: BriefcaseBusiness, modulo: 'vendas', grupo: 'operacional' },
   { to: '/engenharia', rotulo: 'Engenharia', icone: Cog, modulo: 'engenharia', grupo: 'operacional' },
   { to: '/compras', rotulo: 'Compras', icone: ShoppingCart, modulo: 'compras', grupo: 'operacional' },
   { to: '/almoxarifado', rotulo: 'Almoxarifado', icone: Warehouse, modulo: 'almoxarifado', grupo: 'operacional' },
+  // Decisões 149 e 150: produção (Laser, Dobra, Usinagem) e Munck.
+  { to: '/laser', rotulo: 'Laser', icone: Scissors, modulo: 'laser', grupo: 'operacional' },
+  { to: '/dobra', rotulo: 'Dobra', icone: FoldVertical, modulo: 'dobra', grupo: 'operacional' },
+  { to: '/usinagem', rotulo: 'Usinagem', icone: Drill, modulo: 'usinagem', grupo: 'operacional' },
+  { to: '/munck', rotulo: 'Munck', icone: Truck, modulo: 'munck', grupo: 'operacional' },
+  // Decisão 148: RH e Financeiro são operacionais; o grupo administrativo fica com o que é de cada pessoa.
+  { to: '/rh', rotulo: 'RH', icone: IdCard, modulo: 'rh', grupo: 'operacional' },
+  { to: '/financeiro', rotulo: 'Financeiro', icone: Wallet, modulo: 'financeiro', grupo: 'operacional' },
   // Ponto (decisão 115): só quem bate ponto (ficha do RH ligada ao login, sócios fora).
   { to: '/ponto', rotulo: 'Ponto', icone: Clock, modulo: null, grupo: 'administrativo', ponto: true },
   // Tarefas (decisão 116): todos os logados; cada um tem a sua lista e vê a dos outros.
@@ -36,8 +45,6 @@ const modulos = [
   { to: '/agenda', rotulo: 'Agenda', icone: CalendarDays, modulo: null, grupo: 'administrativo' },
   // Comunicação: todos os logados (cada um tem a sua caixa de entrada); quem envia é decidido no banco.
   { to: '/comunicacao', rotulo: 'Comunicação', icone: Megaphone, modulo: null, grupo: 'administrativo' },
-  { to: '/rh', rotulo: 'RH', icone: IdCard, modulo: 'rh', grupo: 'administrativo' },
-  { to: '/financeiro', rotulo: 'Financeiro', icone: Wallet, modulo: 'financeiro', grupo: 'administrativo' },
   { to: '/admin', rotulo: 'Administração', icone: ShieldCheck, modulo: 'admin', acao: 'editar' as const, grupo: 'administrativo' },
 ];
 // Decisão 95: módulos que aparecem no menu com cadeado e não abrem (nem pelo endereço) até o Gabriel liberar.
@@ -55,6 +62,8 @@ export function Inicio() {
   const batePonto = useBatePonto();
   if (!permissoesProntas || batePonto === undefined) return null;
   // Quem bate ponto entra direto na tela do ponto (decisão 115).
+  // Sem internet, quem aponta munck abre direto no apontamento (decisão 150).
+  if (!navigator.onLine && pode('munck', 'criar')) return <Navigate to="/munck/apontar" replace />;
   if (batePonto) return <Navigate to="/ponto" replace />;
   const m = modulos.find((x) => x.modulo !== null && !BLOQUEADOS.has(x.to) && visivel(x, pode));
   return <Navigate to={m?.to ?? '/comunicacao'} replace />;
@@ -73,6 +82,8 @@ export function Layout() {
   const { data: tarefas = [] } = useTarefas();
   useAgendaAoVivo();
   const novosAgenda = useNovosAgenda();
+  // Apontamentos do munck guardados no celular: o ERP tenta enviar sozinho e avisa enquanto houver pendentes.
+  const { fila: filaMunck } = useFilaMunck();
   const contadores: Record<string, number> = { '/tarefas': novasPara(tarefas, session?.user.id ?? ''), '/agenda': novosAgenda };
   const [tema, setTema] = useState<Tema>(lerTema);
   useEffect(() => aplicarTema(tema), [tema]);
@@ -122,6 +133,11 @@ export function Layout() {
             </button>
           </div>
         </header>
+        {filaMunck.length > 0 && (
+          <Link to="/munck/apontar" className="block bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-100">
+            {filaMunck.length} apontamento(s) do munck guardado(s) neste aparelho, aguardando internet para enviar. Não limpe os dados do navegador.
+          </Link>
+        )}
         {gaveta && (
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="absolute inset-0 bg-black/40 animate-[aparecer_150ms_ease-out]" onClick={() => setGaveta(false)} />

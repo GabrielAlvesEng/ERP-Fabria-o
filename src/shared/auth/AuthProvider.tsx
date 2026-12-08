@@ -15,16 +15,27 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+// Sessão que o Supabase guardou no navegador (chave sb-<projeto>-auth-token), para abrir o ERP sem internet.
+function sessaoGuardada(): Session | null {
+  try {
+    const chave = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+    const s = chave ? JSON.parse(localStorage.getItem(chave) ?? 'null') : null;
+    return s && s.user && s.access_token ? (s as Session) : null;
+  } catch { return null; }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+      // Decisão 150: sem internet, a sessão vencida não renova; usa a última guardada para o ERP abrir (o operador do
+      // munck aponta na obra sem sinal). Quando o sinal volta, o Supabase renova sozinho e avisa pelo onAuthStateChange.
+      setSession(data.session ?? (navigator.onLine ? null : sessaoGuardada()));
       setCarregando(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => setSession(s ?? (e !== 'SIGNED_OUT' && !navigator.onLine ? sessaoGuardada() : null)));
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -33,8 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ['minhas_permissoes', session?.user.id],
     enabled: Boolean(session),
     queryFn: async () => {
+      // Guarda a última lista no aparelho: sem internet, o menu e as telas continuam abrindo (decisão 150).
+      const chave = `permissoes:${session?.user.id}`;
       const { data, error } = await supabase.rpc('minhas_permissoes');
-      if (error) throw error;
+      if (error) {
+        const guardada = !navigator.onLine || /fetch|network/i.test(error.message) ? localStorage.getItem(chave) : null;
+        if (guardada) return JSON.parse(guardada) as { modulo: string; acao: string }[];
+        throw error;
+      }
+      try { localStorage.setItem(chave, JSON.stringify(data ?? [])); } catch { /* sem espaço */ }
       return (data ?? []) as { modulo: string; acao: string }[];
     },
   });

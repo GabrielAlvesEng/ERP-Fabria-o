@@ -20,7 +20,10 @@ export function Referencia({ link, imagem }: { link?: string; imagem?: string | 
   const href = link && /^https?:\/\//i.test(link) ? link : link ? `https://${link}` : '';
   return (
     <span className="mt-0.5 flex items-center gap-2 px-2">
-      {imagem && url && <a href={url} target="_blank" rel="noreferrer" title="Imagem de referência"><img src={url} alt="Referência" className="h-9 w-9 rounded object-cover ring-1 ring-borda" /></a>}
+      {imagem && url && (/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(imagem)
+        ? <a href={url} target="_blank" rel="noreferrer" title="Imagem de referência"><img src={url} alt="Referência" className="h-9 w-9 rounded object-cover ring-1 ring-borda" /></a>
+        // Decisão 149: peça terceirizada pela Engenharia traz o arquivo (DXF, IGES ou PDF) para mandar ao fornecedor.
+        : <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-roxo-600 hover:underline dark:text-roxo-100" title={imagem.split('/').pop()}><ExternalLink size={11} /> arquivo da peça</a>)}
       {link && <a href={href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[11px] text-roxo-600 hover:underline dark:text-roxo-100" title={link}><ExternalLink size={11} /> link de compra</a>}
     </span>
   );

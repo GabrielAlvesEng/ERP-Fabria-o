@@ -14,6 +14,7 @@ import {
   cancelarNotaAcao, estornarAcao, useClientesFaturamento, useEmpresaFabriaco,
 } from './componentes';
 import { imprimirRecibo } from './recibo';
+import { MunckDoPedido } from '@/modules/munck/MunckDoPedido';
 
 type ModalAberto =
   | { t: 'faturar' } | { t: 'editar' } | { t: 'cliente' } | { t: 'anexar'; nota: Nota } | { t: 'baixa'; nota: Nota }
@@ -98,6 +99,8 @@ export function PedidoReceberPage() {
           )}
         </Cartao>
       </div>
+
+      {p.origem === 'avulso' && <MunckDoPedido receberId={p.id} />}
 
       <Cartao className="p-0">
         <h2 className="px-5 pb-2 pt-5 font-semibold">Notas e recibos</h2>

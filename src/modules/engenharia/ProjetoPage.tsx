@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardList, History, Settings2, Table2, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Factory, History, Settings2, Table2, Trash2 } from 'lucide-react';
+import { PecasProducaoAba } from '@/modules/producao/PecasProducaoAba';
 import { ExcluirProjetoModal } from './ExcluirProjetoModal';
 import { KickoffAba } from '@/modules/vendas/kickoff/KickoffAba';
 import { useAuth } from '@/shared/auth/AuthProvider';
@@ -16,6 +17,8 @@ import { COR_STATUS_PROJETO, NOME_STATUS_PROJETO, type Projeto } from './regras'
 const abas = [
   { id: 'kickoff', rotulo: 'Kick-off', icone: ClipboardList },
   { id: 'bom', rotulo: 'Lista de materiais', icone: Table2 },
+  // Decisão 149: peças de produção (Laser, Dobra, Usinagem) que a Engenharia libera para os operadores.
+  { id: 'producao', rotulo: 'Peças de produção', icone: Factory },
 ] as const;
 type Aba = (typeof abas)[number]['id'];
 
@@ -69,6 +72,7 @@ export function ProjetoPage() {
           ? <KickoffAba propostaId={projeto.proposta_id} statusProposta="Aprovado" somenteLeitura />
           : <Vazio>O Kick-off vem da proposta aprovada. Este projeto de exemplo não tem proposta, então não tem Kick-off.</Vazio>)}
         {aba === 'bom' && <ListaRevisoes projeto={projeto} />}
+        {aba === 'producao' && <PecasProducaoAba projetoId={projeto.id} projetoCodigo={projeto.codigo} />}
       </div>
       {excluindo && <ExcluirProjetoModal projeto={projeto} onFechar={() => setExcluindo(false)} onExcluido={() => navegar('/engenharia/projetos')} />}
       {dados && <DadosModal projeto={projeto} onFechar={() => setDados(false)} />}

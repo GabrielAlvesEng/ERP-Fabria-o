@@ -441,6 +441,24 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Baixa (recebimento) pode ser parcial; estorno e cancelamento de NF emitida exigem motivo e permissão crítica; NF com recebimento não cancela. Tudo registrado no histórico e na auditoria.
    - Acesso: perfil Financeiro (Gabriel pela Administração e Fabiano). Emissão direta pela API do Emissor Nacional (opção 2) fica para depois; os campos da DPS já estão no banco.
 
+148. **Menu e Vendas (08/12/2026)** (pedido do Gabriel: Financeiro e RH em "Módulos operacionais", administrativos só para coisas pessoais; proposta reprovada pode virar aprovada; aba Propostas logo após o Dashboard; aprovação: "Pode fazer então"). Regras:
+   - RH e Financeiro passam para "Módulos operacionais" no menu.
+   - **Reprovado → Aprovado** é permitido, pela mesma janela de aprovação (comprovante, nº do pedido, prazo de pagamento). O histórico registra "Estava reprovada". Reprovado → À enviar continua valendo. Migration `20261208000095_vendas_reprovado_aprovar.sql`.
+   - Abas de Vendas: Dashboard, Propostas, Empresas, Contatos, Vendedores.
+149. **Laser, Dobra e Usinagem (08/12/2026)** (planejamento `docs/PLANEJAMENTO_PRODUCAO_MUNCK.md`, versão 6; aprovação: "Pode fazer então"). Regras:
+   - A Engenharia cadastra as peças no projeto, aba **Peças de produção**, em três listas **independentes** (Laser, Dobra, Usinagem). O ERP não controla corte antes de dobra ou usinagem ("melhor deixar tudo independente, o ERP não fazer esse controle ainda").
+   - Cada peça tem um arquivo: Laser DXF ou IGES; Dobra e Usinagem PDF. Vários arquivos podem ser soltos de uma vez: o ERP casa pelo nome do arquivo (código da peça) e cria as linhas que faltam. Arquivo trocado depois de liberado gera nova revisão e aviso para o operador.
+   - Padrão é **fabricação interna**. Na liberação a Engenharia pode clicar **Terceirizar**: a peça vai para Compras como requisição de serviço (grupo Serviços, com o arquivo como referência) e aparece na aba Terceiros do setor. Não há limite de máquina cadastrado (a Engenharia decide).
+   - O operador vê as peças liberadas agrupadas (Laser por espessura e material; Dobra e Usinagem por projeto), baixa o arquivo (ou todos em ZIP), marca **feito** (total ou parcial) e pode **Devolver para a Engenharia** com motivo. Desfazer volta a peça para pendente. Tudo vai para o histórico da peça.
+   - Permissões novas: laser, dobra, usinagem (ler, editar). Sem integração com o SolidWorks por enquanto (cadastro manual). Migration `20261208000096_producao_pecas.sql`.
+150. **Munck (08/12/2026)** (mesmo planejamento e aprovação). Regras:
+   - Serviço de munck é **avulso**, sem ligação com propostas.
+   - **Agenda** do munck: dia, horário, cliente, local, operador e caminhão; cada agendamento vira compromisso na Agenda do operador e de quem agendou.
+   - **Apontamento no celular**: dia, horários, intervalo, horas trabalhadas, o que foi feito, nome do responsável do cliente e **assinatura na tela**. Sem internet, o apontamento fica guardado no aparelho e é enviado sozinho quando o sinal volta (o ERP precisa ter sido aberto uma vez com internet naquele celular). O envio é idempotente (não duplica).
+   - O valor da hora é **por cliente** (o último usado fica guardado) e não há mínimo por dia.
+   - **Fechamento do pacote**: junta os apontamentos abertos de um cliente (ex.: 18 h × R$ 300), aceita acréscimos e cria um à receber avulso no Financeiro com o prazo do cliente. Só fecha quem tem a permissão individual "Munck: aprovar" (Gabriel, Pedro e Fabiano; o Fabiano recebe quando tiver login). Apontamento de pacote fechado não muda.
+   - Correção e cancelamento de apontamento exigem motivo e ficam no histórico. Permissões novas: munck (ler, criar, editar, aprovar). Migration `20261208000097_munck.sql`.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

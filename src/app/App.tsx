@@ -59,6 +59,12 @@ import { RhPontoPage } from '@/modules/ponto/rh/RhPontoPage';
 import { EspelhoRhPage } from '@/modules/ponto/rh/EspelhoRhPage';
 import { RelatorioPonto } from '@/modules/ponto/rh/RelatorioPonto';
 import { CaixaEntradaPage, ComunicacaoLayout, EnviadosPage } from '@/modules/comunicacao/ComunicacaoPages';
+import { FilaSetorPage } from '@/modules/producao/FilaSetorPage';
+import { MunckLayout } from '@/modules/munck/MunckLayout';
+import { AgendaMunckPage } from '@/modules/munck/AgendaMunckPage';
+import { ApontarPage } from '@/modules/munck/ApontarPage';
+import { ApontamentosPage } from '@/modules/munck/ApontamentosPage';
+import { FechamentoPage } from '@/modules/munck/FechamentoPage';
 
 export function App() {
   const { session, carregando } = useAuth();
@@ -152,6 +158,15 @@ export function App() {
             <Route path="receber/:id" element={<PedidoReceberPage />} />
             <Route path="notas" element={<NotasPage />} />
             <Route path="fornecedores" element={<FornecedoresPagamentoPage />} />
+          </Route>
+          <Route path="/laser" element={<FilaSetorPage key="laser" setor="laser" />} />
+          <Route path="/dobra" element={<FilaSetorPage key="dobra" setor="dobra" />} />
+          <Route path="/usinagem" element={<FilaSetorPage key="usinagem" setor="usinagem" />} />
+          <Route path="/munck" element={<MunckLayout />}>
+            <Route index element={<AgendaMunckPage />} />
+            <Route path="apontar" element={<ApontarPage />} />
+            <Route path="apontamentos" element={<ApontamentosPage />} />
+            <Route path="fechamento" element={<FechamentoPage />} />
           </Route>
           <Route path="/perfil" element={<PerfilPage />} />
           <Route path="/ponto" element={<PontoPage />} />

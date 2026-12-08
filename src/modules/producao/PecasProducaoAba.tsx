@@ -1,0 +1,214 @@
+import { useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Download, Factory, FileUp, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
+import { useAuth } from '@/shared/auth/AuthProvider';
+import { dataBR, mensagemErro } from '@/shared/lib/formato';
+import { AreaTexto, Aviso, Botao, Caixa, CampoCelula, Cartao, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
+import { abrirArquivo, criarPeca, editarPeca, enviarArquivo, excluirPeca, liberarPecas, reabrirPeca, terceirizarPecas, usePecasProjeto, type DadosPeca, type Peca } from './api';
+import { arquivoAceito, casarArquivos, fmtQtd, infoSetor, progresso, SETORES, situacao, type Setor } from './regras';
+
+// Engenharia → projeto → "Peças de produção" (decisão 149): três listas independentes (Laser, Dobra, Usinagem).
+// A Engenharia arrasta os arquivos, preenche os dados e libera para a fabricação interna ou terceiriza (vai para Compras).
+export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: string; projetoCodigo: string }) {
+  const { pode } = useAuth();
+  const editar = pode('engenharia', 'editar');
+  const qc = useQueryClient();
+  const { data: pecas = [], isLoading } = usePecasProjeto(projetoId);
+  const [setor, setSetor] = useState<Setor>('laser');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [terceirizar, setTerceirizar] = useState(false);
+  const [arrastando, setArrastando] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const info = infoSetor(setor);
+  const doSetor = useMemo(() => pecas.filter((p) => p.setor === setor), [pecas, setor]);
+  const atualizar = () => qc.invalidateQueries({ queryKey: ['producao'] });
+  const agir = async (f: () => Promise<unknown>, msg = '') => {
+    setErro(''); setAviso(''); setOcupado(true);
+    try { await f(); if (msg) setAviso(msg); return true; } catch (e) { setErro(mensagemErro(e)); return false; } finally { setOcupado(false); await atualizar(); }
+  };
+
+  const enviarVarios = (lista: File[]) => agir(async () => {
+    const aceitos = lista.filter((f) => arquivoAceito(setor, f.name));
+    const recusados = lista.length - aceitos.length;
+    if (!aceitos.length) throw new Error(`Esta lista aceita só ${info.arquivo}.`);
+    const alvos = doSetor.filter((p) => p.destino === 'interno');
+    let novas = 0; let trocados = 0;
+    for (const c of casarArquivos(aceitos.map((f) => f.name), alvos)) {
+      const arquivo = aceitos.find((f) => f.name === c.nome)!;
+      const id = c.peca?.id ?? await criarPeca(projetoId, setor, { codigo: c.codigo });
+      await enviarArquivo(id, arquivo);
+      if (c.peca) trocados++; else novas++;
+    }
+    setAviso([novas && `${novas} peça(s) nova(s)`, trocados && `${trocados} arquivo(s) trocado(s)`, recusados && `${recusados} arquivo(s) ignorado(s) (só ${info.arquivo})`].filter(Boolean).join(', ') + '.');
+  });
+
+  const marcaveis = doSetor.filter((p) => p.destino === 'interno' && p.status !== 'concluida');
+  const selecionadas = doSetor.filter((p) => sel.has(p.id));
+  const paraLiberar = selecionadas.filter((p) => p.destino === 'interno' && (p.status === 'rascunho' || p.status === 'devolvida'));
+  const paraTerceiro = selecionadas.filter((p) => p.destino === 'interno' && p.status !== 'concluida');
+  const trocar = (id: string, v: boolean) => setSel((s) => { const n = new Set(s); if (v) n.add(id); else n.delete(id); return n; });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {SETORES.map((s) => {
+          const pr = progresso(pecas.filter((p) => p.setor === s.id));
+          const rasc = pecas.filter((p) => p.setor === s.id && p.status === 'rascunho').length;
+          const dev = pecas.filter((p) => p.setor === s.id && p.status === 'devolvida').length;
+          return (
+            <button key={s.id} onClick={() => { setSetor(s.id); setSel(new Set()); setErro(''); setAviso(''); }}
+              className={`rounded-xl p-4 text-left ring-1 transition ${setor === s.id ? 'bg-roxo-50 ring-roxo-300 dark:bg-roxo-700/20' : 'bg-superficie ring-borda hover:ring-roxo-200'}`}>
+              <div className="flex items-center justify-between"><span className="font-semibold">{s.rotulo}</span><span className="text-xs text-suave">{s.arquivo}</span></div>
+              <div className="mt-1 text-sm tabular-nums">{pr.total ? `${pr.feitas}/${pr.total} ${s.feitos.toLowerCase()}` : 'Nada liberado'}</div>
+              <div className="mt-1 flex gap-1.5">{rasc > 0 && <Selo>{rasc} em rascunho</Selo>}{dev > 0 && <Selo cor="vermelho">{dev} devolvida(s)</Selo>}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      <Cartao className="p-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borda px-4 py-3">
+          <div className="font-semibold">{info.rotulo} <span className="font-normal text-suave">· {doSetor.length} peça(s)</span></div>
+          {editar && (
+            <div className="flex flex-wrap gap-2">
+              <Botao variante="secundario" tamanho="sm" onClick={() => agir(() => criarPeca(projetoId, setor, { codigo: `Peça ${doSetor.length + 1}` }))} disabled={ocupado}><Plus size={14} /> Peça sem arquivo</Botao>
+              <Botao variante="secundario" tamanho="sm" onClick={() => input.current?.click()} disabled={ocupado}><Upload size={14} /> Enviar {info.arquivo}</Botao>
+              <Botao tamanho="sm" onClick={() => agir(async () => { const n = await liberarPecas(paraLiberar.map((p) => p.id)); setSel(new Set()); setAviso(`${n} peça(s) liberada(s) para ${info.rotulo.toLowerCase()}.`); })} disabled={ocupado || !paraLiberar.length}>
+                <Send size={14} /> Liberar para {info.rotulo.toLowerCase()}{paraLiberar.length ? ` (${paraLiberar.length})` : ''}
+              </Botao>
+              <Botao variante="secundario" tamanho="sm" onClick={() => setTerceirizar(true)} disabled={ocupado || !paraTerceiro.length}><Factory size={14} /> Terceirizar{paraTerceiro.length ? ` (${paraTerceiro.length})` : ''}</Botao>
+              <input ref={input} type="file" multiple accept={info.aceita} className="sr-only" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) enviarVarios(f); }} />
+            </div>
+          )}
+        </div>
+        {(erro || aviso) && <div className="px-4 pt-3">{erro ? <Aviso>{erro}</Aviso> : <Aviso tipo="info">{aviso}</Aviso>}</div>}
+        <div
+          onDragOver={(e) => { if (!editar) return; e.preventDefault(); setArrastando(true); }}
+          onDragLeave={() => setArrastando(false)}
+          onDrop={(e) => { if (!editar) return; e.preventDefault(); setArrastando(false); const f = [...e.dataTransfer.files]; if (f.length) enviarVarios(f); }}
+          className={arrastando ? 'bg-roxo-50/60 outline-dashed outline-2 -outline-offset-4 outline-roxo-300 dark:bg-roxo-700/10' : ''}
+        >
+          {isLoading ? <div className="p-4"><EsqueletoTabela /></div> : doSetor.length === 0 ? (
+            <Vazio>
+              <FileUp className="mx-auto mb-2 text-suave" size={28} />
+              {editar ? <>Arraste aqui os arquivos {info.arquivo} das peças de {info.rotulo.toLowerCase()} deste projeto.<br />Cada arquivo vira uma peça com o nome do arquivo; um arquivo com o mesmo nome de uma peça troca o dela.</> : 'Nenhuma peça.'}
+            </Vazio>
+          ) : (
+            <TabelaPecas pecas={doSetor} setor={setor} editar={editar} sel={sel} trocar={trocar} todos={marcaveis}
+              setTodos={(v) => setSel(v ? new Set(marcaveis.map((p) => p.id)) : new Set())} agir={agir} />
+          )}
+          {editar && doSetor.length > 0 && <p className="px-4 py-2 text-xs text-suave">Dica: arraste arquivos {info.arquivo} em cima da lista. Mesmo nome = troca o arquivo da peça (se já estava liberada, volta para a fila como "Revisado").</p>}
+        </div>
+      </Cartao>
+
+      <TerceirizarModal aberto={terceirizar} pecas={paraTerceiro} setor={setor} projetoCodigo={projetoCodigo} onFechar={() => setTerceirizar(false)}
+        onConfirmar={(obs) => agir(async () => { const n = await terceirizarPecas(paraTerceiro.map((p) => p.id), obs); setSel(new Set()); setTerceirizar(false); setAviso(`${n} peça(s) enviadas para Compras orçar.`); })} />
+    </div>
+  );
+}
+
+function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir }: {
+  pecas: Peca[]; setor: Setor; editar: boolean; sel: Set<string>; trocar: (id: string, v: boolean) => void; todos: Peca[]; setTodos: (v: boolean) => void;
+  agir: (f: () => Promise<unknown>, msg?: string) => Promise<boolean>;
+}) {
+  const salvar = (p: Peca, d: DadosPeca) => agir(() => editarPeca(p.id, d));
+  const trocarArquivo = useRef<{ peca: Peca | null; el: HTMLInputElement | null }>({ peca: null, el: null });
+  const info = infoSetor(setor);
+  return (
+    <div className="overflow-x-auto">
+      <input ref={(el) => { trocarArquivo.current.el = el; }} type="file" accept={info.aceita} className="sr-only"
+        onChange={(e) => { const f = e.target.files?.[0]; const p = trocarArquivo.current.peca; e.target.value = ''; if (f && p) agir(() => enviarArquivo(p.id, f), 'Arquivo enviado.'); }} />
+      <table className="w-full min-w-[1050px] text-sm">
+        <thead className="bg-pagina text-left text-xs text-suave">
+          <tr>
+            <th className="w-8 px-3 py-2">{editar && <Caixa marcado={todos.length > 0 && todos.every((p) => sel.has(p.id))} onChange={setTodos} />}</th>
+            <th className="px-2 py-2 font-medium">Peça</th>
+            <th className="px-2 py-2 font-medium">Descrição</th>
+            <th className="px-2 py-2 font-medium">Material</th>
+            {setor !== 'usinagem' && <th className="w-24 px-2 py-2 font-medium">Espessura</th>}
+            {setor === 'laser' && <th className="w-24 px-2 py-2 font-medium">Chapa/tubo</th>}
+            <th className="w-20 px-2 py-2 text-right font-medium">Qtd</th>
+            <th className="w-28 px-2 py-2 font-medium">Prazo</th>
+            <th className="px-2 py-2 font-medium">Arquivo</th>
+            <th className="px-2 py-2 font-medium">Situação</th>
+            <th className="w-16 px-2 py-2" />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-borda">
+          {pecas.map((p) => {
+            const pode = editar && p.destino === 'interno';
+            const s = situacao(p, setor);
+            return (
+              <tr key={p.id} className="align-middle hover:bg-pagina">
+                <td className="px-3 py-1.5">{pode && p.status !== 'concluida' && <Caixa marcado={sel.has(p.id)} onChange={(v) => trocar(p.id, v)} />}</td>
+                <td className="px-1 py-1 font-medium"><CampoCelula valor={p.codigo} disabled={!pode} onConfirmar={(v) => v.trim() && salvar(p, { codigo: v.trim() })} /></td>
+                <td className="px-1 py-1"><CampoCelula valor={p.descricao} disabled={!pode} placeholder="—" onConfirmar={(v) => salvar(p, { descricao: v })} /></td>
+                <td className="px-1 py-1"><CampoCelula valor={p.material} disabled={!pode} lista="prod-materiais" placeholder="Ex.: Aço carbono" onConfirmar={(v) => salvar(p, { material: v })} /></td>
+                {setor !== 'usinagem' && <td className="px-1 py-1"><CampoCelula valor={p.espessura} disabled={!pode} placeholder='3 mm, 3/16"' onConfirmar={(v) => salvar(p, { espessura: v })} /></td>}
+                {setor === 'laser' && (
+                  <td className="px-1 py-1">
+                    <Selecao compacto value={p.forma} disabled={!pode} onChange={(e) => salvar(p, { forma: e.target.value })}>
+                      <option value="">—</option><option value="chapa">Chapa</option><option value="tubo">Tubo</option>
+                    </Selecao>
+                  </td>
+                )}
+                <td className="px-1 py-1 text-right"><CampoCelula valor={fmtQtd(p.quantidade)} disabled={!pode} onConfirmar={(v) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); if (n > 0) salvar(p, { quantidade: n }); }} /></td>
+                <td className="px-1 py-1">
+                  {pode ? <input type="date" value={p.necessario_em ?? ''} onChange={(e) => salvar(p, { necessario_em: e.target.value || null })} className="w-full rounded-md border border-transparent bg-transparent px-1 py-1 text-sm hover:border-slate-300 focus:border-roxo-500 dark:hover:border-marinho-500" />
+                    : <span className="px-2">{dataBR(p.necessario_em)}</span>}
+                </td>
+                <td className="px-2 py-1">
+                  <div className="flex items-center gap-1.5">
+                    {p.arquivo_caminho ? (
+                      <button onClick={() => abrirArquivo(p, setor === 'laser')} className="inline-flex max-w-[180px] items-center gap-1 truncate text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
+                        <Download size={13} className="shrink-0" /> <span className="truncate">{p.arquivo_nome}</span>
+                      </button>
+                    ) : <span className="text-xs text-red-600">sem arquivo</span>}
+                    {p.revisao > 1 && <span className="text-[10px] text-suave">rev {p.revisao}</span>}
+                    {pode && <button className="text-xs text-suave hover:text-texto" onClick={() => { trocarArquivo.current.peca = p; trocarArquivo.current.el?.click(); }}>{p.arquivo_caminho ? 'trocar' : 'enviar'}</button>}
+                  </div>
+                </td>
+                <td className="px-2 py-1">
+                  <Selo cor={s.cor}>{s.rotulo}</Selo>
+                  {p.status === 'devolvida' && p.devolvida_motivo && <div className="mt-0.5 max-w-[220px] text-xs text-red-600">{p.devolvida_motivo}</div>}
+                </td>
+                <td className="px-2 py-1 text-right">
+                  {pode && (p.status === 'rascunho' || p.status === 'devolvida') && (
+                    <button className="rounded p-1 text-suave hover:text-red-600" title="Excluir peça" onClick={() => confirm(`Excluir a peça ${p.codigo}?`) && agir(() => excluirPeca(p.id))}><Trash2 size={15} /></button>
+                  )}
+                  {pode && p.feito > 0 && (
+                    <button className="rounded p-1 text-suave hover:text-texto" title="Desfazer a marcação do operador" onClick={() => confirm('Voltar a peça para a fila (quantidade feita volta para zero)?') && agir(() => reabrirPeca(p.id))}><Undo2 size={15} /></button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <datalist id="prod-materiais">{['Aço carbono', 'Inox 304', 'Inox 316', 'Alumínio', 'Galvanizado'].map((m) => <option key={m} value={m} />)}</datalist>
+    </div>
+  );
+}
+
+function TerceirizarModal({ aberto, pecas, setor, projetoCodigo, onFechar, onConfirmar }: {
+  aberto: boolean; pecas: Peca[]; setor: Setor; projetoCodigo: string; onFechar: () => void; onConfirmar: (obs: string) => void;
+}) {
+  const [obs, setObs] = useState('');
+  const semArquivo = pecas.filter((p) => !p.arquivo_caminho);
+  return (
+    <Modal aberto={aberto} titulo={`Terceirizar ${infoSetor(setor).rotulo.toLowerCase()}`} onFechar={onFechar}>
+      <div className="space-y-3 text-sm">
+        <p>As peças abaixo saem da fila do operador e viram uma solicitação de serviço em <b>Compras</b> (projeto {projetoCodigo}), com o arquivo anexado, para orçar com um terceiro.</p>
+        <ul className="max-h-48 list-disc overflow-y-auto pl-5 text-suave">{pecas.map((p) => <li key={p.id}>{p.codigo} · {fmtQtd(p.quantidade - p.feito)} un</li>)}</ul>
+        {semArquivo.length > 0 && <Aviso>Envie o arquivo antes: {semArquivo.map((p) => p.codigo).join(', ')}.</Aviso>}
+        <label className="block"><span className="mb-1 block text-xs font-medium text-suave">Observação para Compras (opcional)</span>
+          <AreaTexto value={obs} onChange={(e) => setObs(e.target.value)} placeholder='Ex.: chapa de 1", nosso laser não corta' />
+        </label>
+        <div className="flex justify-end gap-2"><Botao variante="secundario" onClick={onFechar}>Cancelar</Botao><Botao onClick={() => onConfirmar(obs)} disabled={!pecas.length || semArquivo.length > 0}><Factory size={15} /> Enviar para Compras</Botao></div>
+      </div>
+    </Modal>
+  );
+}

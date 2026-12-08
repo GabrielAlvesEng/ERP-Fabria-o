@@ -30,7 +30,7 @@ const proximos: Partial<Record<StatusProposta, StatusProposta[]>> = {
   'À enviar': ['Enviados'],
   Enviados: ['Aprovado', 'Reprovado', 'À enviar'],
   'Follow-up': ['Enviados', 'Aprovado', 'Reprovado', 'À enviar'],
-  Reprovado: ['À enviar'],
+  Reprovado: ['Aprovado', 'À enviar'], // decisão 148
   Aprovado: ['Finalizado'],
   Finalizado: ['Emitido NF'],
   'Emitido NF': ['Pago'],
