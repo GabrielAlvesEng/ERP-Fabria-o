@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Ban, FileText, MessageCircle, Paperclip, Pencil, Printer, ReceiptText, Settings2, Undo2, Wallet } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Ban, CheckCircle2, FileText, MessageCircle, Package, Paperclip, Pencil, Printer, ReceiptText, Send, Settings2, Undo2, Wallet } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, formatarCNPJ, hojeISO, mensagemErro, moeda } from '@/shared/lib/formato';
 import { Aviso, Botao, Cartao, EsqueletoDetalhe, Modal, Vazio } from '@/shared/ui';
 import { abrirArquivo } from '../api';
 import { useDiasAviso } from '../componentes';
-import { listarEventosPedido, listarRecebimentos, obterPedido, type Nota } from './api';
-import { ROTULO_FORMA_REC, falta, resumoPedido, situacaoNota } from './regras';
+import { desmarcarNfEnviada, listarEventosPedido, listarMateriais, listarRecebimentos, obterPedido, type Nota } from './api';
+import { ROTULO_ENVIO, ROTULO_FORMA_REC, falta, resumoPedido, situacaoNota } from './regras';
 import {
-  AnexarNfModal, BarraPedido, ClienteFaturamentoModal, EditarPedidoModal, FaturarModal, MotivoModal, RecebimentoModal, SeloSituacao,
-  cancelarNotaAcao, estornarAcao, useClientesFaturamento, useEmpresaFabriaco,
+  AnexarNfModal, BarraPedido, ClienteFaturamentoModal, EditarPedidoModal, EnviarNfModal, FaturarModal, MaterialModal, MotivoModal, RecebimentoModal, SeloSituacao,
+  cancelarNotaAcao, desfazerMaterialAcao, estornarAcao, useClientesFaturamento, useEmpresaFabriaco,
 } from './componentes';
 import { imprimirRecibo } from './recibo';
 import { MunckDoPedido } from '@/modules/munck/MunckDoPedido';
 
 type ModalAberto =
   | { t: 'faturar' } | { t: 'editar' } | { t: 'cliente' } | { t: 'anexar'; nota: Nota } | { t: 'baixa'; nota: Nota }
-  | { t: 'cancelar'; nota: Nota } | { t: 'estornar'; id: string } | { t: 'mensagem'; nota: Nota };
+  | { t: 'cancelar'; nota: Nota } | { t: 'estornar'; id: string } | { t: 'mensagem'; nota: Nota }
+  | { t: 'material' } | { t: 'desfazer_material'; id: string } | { t: 'enviar'; nota: Nota };
 
 // Financeiro → À receber → pedido (decisão 147): notas (NF e recibos), recebimentos e histórico.
 export function PedidoReceberPage() {
@@ -28,7 +29,9 @@ export function PedidoReceberPage() {
   const notas = p?.fin_notas ?? [];
   const { data: recebimentos = [] } = useQuery({ queryKey: ['financeiro', 'recebimentos', id, notas.map((n) => n.id).join()], queryFn: () => listarRecebimentos(notas.map((n) => n.id)), enabled: !!p });
   const { data: eventos = [] } = useQuery({ queryKey: ['financeiro', 'receber_eventos', id], queryFn: () => listarEventosPedido(id) });
+  const { data: materiais = [] } = useQuery({ queryKey: ['financeiro', 'materiais', id], queryFn: () => listarMateriais(id) });
   const { data: clientes = [] } = useClientesFaturamento();
+  const qc = useQueryClient();
   const { data: empresa } = useEmpresaFabriaco();
   const [modal, setModal] = useState<ModalAberto | null>(null);
   const [erro, setErro] = useState('');
@@ -48,6 +51,10 @@ export function PedidoReceberPage() {
     setErro('');
     try { await abrirArquivo('financeiro', caminho); } catch (e) { setErro(mensagemErro(e)); }
   }
+  async function desmarcar(n: Nota) {
+    setErro('');
+    try { await desmarcarNfEnviada(n.id); await qc.invalidateQueries({ queryKey: ['financeiro'] }); } catch (e) { setErro(mensagemErro(e)); }
+  }
 
   return (
     <div className="space-y-5">
@@ -65,6 +72,7 @@ export function PedidoReceberPage() {
           {editar && p.status !== 'cancelado' && (
             <div className="flex flex-wrap gap-2">
               <Botao variante="secundario" onClick={() => setModal({ t: 'editar' })}><Pencil size={15} /> Dados do pedido</Botao>
+              <Botao variante="secundario" onClick={() => setModal({ t: 'material' })}><Package size={15} /> Material do cliente</Botao>
               <Botao onClick={() => setModal({ t: 'faturar' })}><ReceiptText size={15} /> Faturar</Botao>
             </div>
           )}
@@ -77,13 +85,13 @@ export function PedidoReceberPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao className="lg:col-span-2">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {[['Total do pedido', r.total], ['Saldo a faturar', r.saldoFaturar], ['A receber (líquido)', r.aReceber], ['Recebido', r.recebido]].map(([rot, v]) => (
+            {[[r.material > 0 ? 'A faturar (sem material)' : 'Total do pedido', r.total], ['Saldo a faturar', r.saldoFaturar], ['A receber (líquido)', r.aReceber], ['Recebido', r.recebido]].map(([rot, v]) => (
               <div key={rot as string}><div className="text-xs text-suave">{rot}</div><div className="mt-1 text-lg font-semibold tabular-nums">{moeda(v as number)}</div></div>
             ))}
           </div>
           <div className="mt-4"><BarraPedido pct={r.pctFaturado} /></div>
           <div className="mt-1 text-xs text-suave">
-            {r.pctFaturado.toLocaleString('pt-BR')}% faturado{r.solicitado > 0 && ` · ${moeda(r.solicitado)} aguardando o escritório`}{r.retido > 0 && ` · ${moeda(r.retido)} retidos (ISS e outros)`}
+            {r.material > 0 && `Aprovado ${moeda(r.aprovado)} − material do cliente ${moeda(r.material)} · `}{r.pctFaturado.toLocaleString('pt-BR')}% faturado{r.solicitado > 0 && ` · ${moeda(r.solicitado)} aguardando o escritório`}{r.retido > 0 && ` · ${moeda(r.retido)} retidos (ISS e outros)`}
           </div>
         </Cartao>
         <Cartao>
@@ -92,6 +100,8 @@ export function PedidoReceberPage() {
           {!p.empresa_id ? <p className="text-sm text-suave">Cliente sem cadastro de empresa.</p> : (
             <ul className="space-y-0.5 text-sm">
               <li>Prazo padrão: {cf?.prazo_dias != null ? `${cf.prazo_dias} dias` : 'não definido'}</li>
+              <li>Envio da NF: {cf?.envio_forma ? ROTULO_ENVIO[cf.envio_forma] : <span className="text-suave">não definido</span>}</li>
+              {cf?.envio_instrucao && <li className="text-suave">{cf.envio_instrucao}</li>}
               {cf?.email_nf && <li>E-mail da NF: {cf.email_nf}</li>}
               {cf?.observacoes && <li className="text-suave">{cf.observacoes}</li>}
             </ul>
@@ -100,6 +110,27 @@ export function PedidoReceberPage() {
       </div>
 
       {p.origem === 'avulso' && <MunckDoPedido receberId={p.id} />}
+
+      {materiais.length > 0 && (
+        <Cartao className="p-0">
+          <h2 className="px-5 pb-2 pt-5 font-semibold">Material comprado pelo cliente <span className="font-normal text-suave">· {moeda(r.material)} sai do valor a faturar</span></h2>
+          <ul className="divide-y divide-borda">
+            {materiais.map((m) => (
+              <li key={m.id} className={`flex items-center justify-between gap-3 px-5 py-2.5 text-sm ${m.desfeito_em ? 'opacity-60' : ''}`}>
+                <span className="min-w-0">
+                  <span className="font-medium">{m.descricao}</span> · <span className="tabular-nums">{moeda(m.valor)}</span>
+                  <span className="block text-xs text-suave">{[m.data && dataBR(m.data), m.fornecedor, m.referencia].filter(Boolean).join(' · ')}</span>
+                  {m.desfeito_em && <span className="block text-xs text-red-600">Desfeito: {m.desfeito_motivo}</span>}
+                </span>
+                <span className="flex shrink-0 gap-1">
+                  {m.arquivo_caminho && <button onClick={() => abrir(m.arquivo_caminho!)} className="rounded p-1.5 text-suave hover:bg-pagina hover:text-texto" title="NF do fornecedor" aria-label="NF do fornecedor"><FileText size={15} /></button>}
+                  {editar && !m.desfeito_em && <button onClick={() => setModal({ t: 'desfazer_material', id: m.id })} className="rounded p-1.5 text-suave hover:bg-pagina hover:text-red-600" title="Desfazer" aria-label="Desfazer"><Undo2 size={15} /></button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+      )}
 
       <Cartao className="p-0">
         <h2 className="px-5 pb-2 pt-5 font-semibold">Notas e recibos</h2>
@@ -123,7 +154,10 @@ export function PedidoReceberPage() {
                         <div className="max-w-[15rem] truncate text-xs text-suave" title={n.descricao}>{n.emitida_em ? `${dataBR(n.emitida_em)} · ` : `Pedida em ${dataBR(n.criado_em)} · `}{n.descricao}</div>
                         {n.status === 'cancelada' && <div className="text-xs text-red-600">Cancelada: {n.cancelado_motivo}</div>}
                       </td>
-                      <td className="px-3 py-2"><SeloSituacao s={s} /><div className="mt-0.5 text-xs text-suave">{n.vencimento ? `vence ${dataBR(n.vencimento)}` : 'sem vencimento'}</div></td>
+                      <td className="px-3 py-2"><SeloSituacao s={s} /><div className="mt-0.5 text-xs text-suave">{n.vencimento ? `vence ${dataBR(n.vencimento)}` : 'sem vencimento'}</div>
+                        {n.envio_pendente && n.status === 'emitida' && <div className="mt-0.5 text-xs font-semibold text-amber-600">Enviar ao cliente</div>}
+                        {n.enviada_cliente_em && <div className="mt-0.5 inline-flex items-center gap-1 text-xs text-petroleo-600"><CheckCircle2 size={12} /> Enviada {dataBR(n.enviada_cliente_em.slice(0, 10))}
+                          {editar && <button onClick={() => desmarcar(n)} className="text-suave underline hover:text-texto" title="Desmarcar o envio">desfazer</button>}</div>}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{moeda(n.valor_servico)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{moeda(n.valor_liquido)}{Number(n.iss_valor) > 0 && <div className="text-[11px] text-suave">ISS {moeda(n.iss_valor)}</div>}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{n.status === 'emitida' ? moeda(falta(n)) : '—'}</td>
@@ -133,6 +167,7 @@ export function PedidoReceberPage() {
                           {n.xml_caminho && <button onClick={() => abrir(n.xml_caminho!)} className="rounded px-1.5 text-xs font-semibold text-suave hover:bg-pagina hover:text-texto" title="Abrir o XML">XML</button>}
                           {n.tipo === 'recibo' && n.status !== 'cancelada' && empresa && <button onClick={() => imprimirRecibo(n, p, empresa)} className="rounded p-1.5 text-suave hover:bg-pagina hover:text-texto" title="Imprimir o recibo" aria-label="Recibo"><Printer size={15} /></button>}
                           {n.status === 'solicitada' && n.mensagem && <button onClick={() => setModal({ t: 'mensagem', nota: n })} className="rounded p-1.5 text-suave hover:bg-pagina hover:text-texto" title="Ver a mensagem enviada ao escritório" aria-label="Mensagem"><MessageCircle size={15} /></button>}
+                          {editar && n.status === 'emitida' && n.envio_pendente && <button onClick={() => setModal({ t: 'enviar', nota: n })} className="rounded p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" title="Enviar a NF ao cliente" aria-label="Enviar ao cliente"><Send size={15} /></button>}
                           {editar && n.status === 'solicitada' && <Botao tamanho="sm" onClick={() => setModal({ t: 'anexar', nota: n })}><Paperclip size={14} /> Anexar NF</Botao>}
                           {editar && n.status === 'emitida' && falta(n) > 0.005 && <Botao tamanho="sm" onClick={() => setModal({ t: 'baixa', nota: n })}><Wallet size={14} /> Dar baixa</Botao>}
                           {n.status !== 'cancelada' && Number(n.recebido) === 0 && (n.status === 'solicitada' ? editar : critica) && (
@@ -193,6 +228,9 @@ export function PedidoReceberPage() {
           texto={modal.nota.status === 'emitida' ? 'A NF volta para o saldo a faturar. Cancele também no Emissor Nacional (pelo escritório).' : 'A solicitação sai e o valor volta para o saldo a faturar.'} />
       )}
       {modal?.t === 'estornar' && <MotivoModal titulo="Estornar recebimento" rotulo="Estornar" acao={estornarAcao(modal.id)} onFechar={fechar} texto="O valor volta a ficar a receber. O lançamento continua no histórico." />}
+      {modal?.t === 'material' && <MaterialModal pedido={p} onFechar={fechar} />}
+      {modal?.t === 'desfazer_material' && <MotivoModal titulo="Desfazer material do cliente" rotulo="Desfazer" acao={desfazerMaterialAcao(modal.id)} onFechar={fechar} texto="O valor volta para o saldo a faturar. O lançamento continua no histórico." />}
+      {modal?.t === 'enviar' && <EnviarNfModal nota={modal.nota} pedido={p} cliente={cf} onFechar={fechar} onAbrirPdf={modal.nota.pdf_caminho ? () => abrir(modal.nota.pdf_caminho!) : undefined} />}
       {modal?.t === 'mensagem' && (
         <Modal aberto titulo="Mensagem enviada ao escritório" onFechar={fechar} largura="max-w-xl">
           <pre className="whitespace-pre-wrap rounded-lg bg-pagina p-3 text-sm ring-1 ring-borda">{modal.nota.mensagem}</pre>

@@ -31,6 +31,7 @@ export function VencimentosFinanceiroSino({ bloqueado = false }: { bloqueado?: b
   const receber = notas.map((n) => ({ n, s: situacaoNota(n, hoje, dias) }))
     .filter(({ n, s }) => s === 'vencida' || s === 'em_breve' || (s === 'solicitada' && diasEntre(n.criado_em.slice(0, 10), hoje) >= DIAS_ESCRITORIO))
     .sort((a, b) => (a.n.vencimento ?? a.n.criado_em).localeCompare(b.n.vencimento ?? b.n.criado_em));
+  const aEnviar = notas.filter((n) => n.envio_pendente && n.status === 'emitida');
 
   const avisos = contas.filter((c) => c.status === 'aberta')
     .flatMap((c) => emAberto(c.fin_parcelas).map((p) => ({ p, c, prazo: prazoParcela(p, hoje, dias) })))
@@ -58,8 +59,8 @@ export function VencimentosFinanceiroSino({ bloqueado = false }: { bloqueado?: b
     <div className="relative">
       <button onClick={() => setAberto(!aberto)} className="relative rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-marinho-700" aria-label={`Contas a pagar com aviso: ${avisos.length}`} title="Contas a pagar e a receber">
         <Wallet size={18} />
-        {avisos.length + receber.length > 0 && (
-          <span className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${vencidas || receber.some((x) => x.s === 'vencida') ? 'bg-red-600' : deHoje ? 'bg-orange-500' : 'bg-amber-500'}`}>{avisos.length + receber.length}</span>
+        {avisos.length + receber.length + aEnviar.length > 0 && (
+          <span className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${vencidas || receber.some((x) => x.s === 'vencida') ? 'bg-red-600' : deHoje ? 'bg-orange-500' : 'bg-amber-500'}`}>{avisos.length + receber.length + aEnviar.length}</span>
         )}
       </button>
       {aberto && (
@@ -101,6 +102,21 @@ export function VencimentosFinanceiroSino({ bloqueado = false }: { bloqueado?: b
                           <span className="block text-xs text-suave">{s === 'solicitada' ? `NF pedida há ${diasEntre(n.criado_em.slice(0, 10), hoje)} dias` : `${n.tipo === 'recibo' ? n.numero : `NF ${n.numero}`} · ${moeda(falta(n))}`}</span>
                         </span>
                         <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${COR_SITUACAO[s]}`}>{ROTULO_SITUACAO[s]}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {aEnviar.length > 0 && (
+              <>
+                <div className="mt-2 border-t border-borda px-2 pb-1 pt-2 text-sm font-semibold">Enviar NF ao cliente</div>
+                <ul className="max-h-40 overflow-y-auto">
+                  {aEnviar.map((n) => (
+                    <li key={n.id}>
+                      <button onClick={() => navigate(`/financeiro/receber/${n.receber_id}`)} className="flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-pagina">
+                        <span className="min-w-0"><span className="block truncate font-medium">{n.fin_receber.cliente_nome}</span><span className="block text-xs text-suave">NF {n.numero}</span></span>
+                        <span className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">A enviar</span>
                       </button>
                     </li>
                   ))}

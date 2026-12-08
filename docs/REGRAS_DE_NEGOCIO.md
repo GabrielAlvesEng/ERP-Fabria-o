@@ -476,6 +476,11 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Quatro listas independentes por lote: **Laser chapa** (DXF/IGES), **Laser tubo** (DXF/IGES/STEP), Dobra e Usinagem (PDF). Laser tubo usa a permissão do Laser; a página Laser tem as abas Chapa e Tubo. A coluna Chapa/tubo saiu (o setor já diz).
    - O operador vê o lote junto do projeto e pode agrupar por projeto e lote. Migration `20261208000099_producao_lotes.sql`.
 
+154. **À receber: material comprado pelo cliente e envio da NF ao cliente (08/12/2026)** (planejamento seção 9; respostas do Gabriel: "aconselho deixar para o financeiro fazer esse controle, ele tira do saldo à receber o valor do material, pode até anexar a NF do fornecedor e isso ficar salvo" e "Vamos deixar que só eu mando para o cliente, tanto no sistema deles, tanto no email (pode até criar um email automatico para enviar no email)"). Regras:
+   - **Material do cliente:** lançado no Financeiro, no pedido, a qualquer momento (descrição, valor, data, fornecedor, NF/pedido do fornecedor e o arquivo da NF). **Valor a faturar = aprovado − material.** Saldo, % faturado, Kanban de Vendas (Emitido NF/Pago) e o selo de Vendas usam esse valor; o valor aprovado da proposta não muda. Não passa do que ainda não foi faturado. Desfazer exige motivo; fica no histórico e na auditoria.
+   - **Envio da NF:** no "Faturamento do cliente", a forma (portal, e-mail ou outro), link do portal, e-mail(s) e instrução. Toda NF anexada a partir de agora fica com a pendência **"Enviar ao cliente"** (no pedido, na lista de notas, no painel e no sino) até alguém marcar "enviada" (data, observação, comprovante opcional); dá para desmarcar. NFs anteriores não ficam pendentes. Quem envia é o Gabriel.
+   - **E-mail:** o botão "Abrir e-mail pronto" abre o programa de e-mail com destinatário, assunto ("NFS-e nº – Fabriaço – Pedido nº") e texto; o PDF é anexado à mão. Enviar sozinho pelo ERP precisa de uma conta de e-mail de envio (ex.: nf@ da empresa) e fica para quando o Gabriel quiser.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

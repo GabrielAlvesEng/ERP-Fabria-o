@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, FileSearch, MessageCircle, Printer } from 'lucide-react';
+import { Check, Copy, ExternalLink, FileSearch, Mail, MessageCircle, Printer } from 'lucide-react';
 import { AreaTexto, Aviso, Botao, Campo, CampoArquivo, CampoData, CampoInteiro, Entrada, EntradaMoeda, Modal, Selecao } from '@/shared/ui';
-import { formatarCNPJ, hojeISO, mensagemErro, moeda } from '@/shared/lib/formato';
+import { dataBR, formatarCNPJ, hojeISO, mensagemErro, moeda } from '@/shared/lib/formato';
 import { lerPadroes } from '@/modules/vendas/documentos/api';
 import { EMPRESA_PADRAO } from '@/modules/vendas/documentos/modelo';
 import { lerValor } from '../regras';
 import {
   cancelarNota, criarAvulso, definirDadosBancarios, editarPedido, estornarRecebimento, faturar, lerCelulasPdf, listarClientesFaturamento,
-  listarEmpresas, obterDadosBancarios, registrarNf, registrarRecebimento, salvarClienteFaturamento,
-  type ClienteFaturamento, type Nota, type Pedido,
+  listarEmpresas, obterDadosBancarios, registrarNf, registrarRecebimento, salvarClienteFaturamento, lancarMaterial, marcarNfEnviada, desfazerMaterial,
+  type ClienteFaturamento, type FormaEnvio, type Nota, type Pedido,
 } from './api';
 import {
-  COR_SITUACAO, ROTULO_FORMA_REC, ROTULO_SITUACAO, conferirNf, descricaoSugerida, falta, lerDanfse, montarMensagem, resumoPedido, somarDias,
+  COR_SITUACAO, ROTULO_ENVIO, ROTULO_FORMA_REC, ROTULO_SITUACAO, conferirNf, emailNf, descricaoSugerida, falta, lerDanfse, montarMensagem, resumoPedido, somarDias,
   type FormaRecebimento, type NfLida, type SituacaoNota,
 } from './regras';
 import { imprimirRecibo } from './recibo';
@@ -399,20 +399,32 @@ export function EditarPedidoModal({ pedido, onFechar }: { pedido: Pedido; onFech
 
 // ---------- Faturamento do cliente (prazo, e-mail e observações; o ISS fica com o escritório desde 08/12/2026) ----------
 export function ClienteFaturamentoModal({ empresaId, nome, atual, onFechar }: { empresaId: string; nome: string; atual?: ClienteFaturamento; onFechar: () => void }) {
-  const [f, setF] = useState<ClienteFaturamento>(atual ?? { empresa_id: empresaId, retem_iss: true, iss_aliquota: 5, prazo_dias: null, email_nf: '', observacoes: '' });
+  const [f, setF] = useState<ClienteFaturamento>(atual ?? {
+    empresa_id: empresaId, retem_iss: true, iss_aliquota: 5, prazo_dias: null, email_nf: '', observacoes: '',
+    envio_forma: null, envio_portal_url: '', envio_instrucao: '',
+  });
   const { erro, salvando, executar } = useSalvar(onFechar);
   return (
     <Modal aberto titulo={`Faturamento · ${nome}`} onFechar={onFechar}>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Campo rotulo="Prazo padrão (dias após a NF)"><CampoInteiro valor={f.prazo_dias} onChange={(v) => setF({ ...f, prazo_dias: v })} min={0} max={365} sufixo="dias" /></Campo>
+        <Campo rotulo="Prazo padrão (dias após a NF)"><CampoInteiro valor={f.prazo_dias} onChange={(v) => setF({ ...f, prazo_dias: v })} min={0} max={365} sufixo="dias" /></Campo>
+        <div className="rounded-lg p-3 ring-1 ring-borda space-y-3">
+          <div className="text-sm font-medium">Como enviar a NF ao cliente</div>
+          <Campo rotulo="Forma">
+            <Selecao value={f.envio_forma ?? ''} onChange={(e) => setF({ ...f, envio_forma: (e.target.value || null) as FormaEnvio | null })}>
+              <option value="">Não definido</option>
+              {Object.entries(ROTULO_ENVIO).map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+            </Selecao>
+          </Campo>
+          {f.envio_forma === 'portal' && <Campo rotulo="Link do portal"><Entrada value={f.envio_portal_url} onChange={(e) => setF({ ...f, envio_portal_url: e.target.value })} placeholder="https://" /></Campo>}
+          {(f.envio_forma === 'email' || f.email_nf) && <Campo rotulo="E-mail(s) para a NF (separe por vírgula)"><Entrada value={f.email_nf} onChange={(e) => setF({ ...f, email_nf: e.target.value })} /></Campo>}
+          <Campo rotulo="Instrução (ex.: anexar no portal com o nº do pedido)"><AreaTexto value={f.envio_instrucao} onChange={(e) => setF({ ...f, envio_instrucao: e.target.value })} rows={2} /></Campo>
         </div>
-        <Campo rotulo="E-mail para a NF"><Entrada value={f.email_nf} onChange={(e) => setF({ ...f, email_nf: e.target.value })} /></Campo>
         <Campo rotulo="Observações"><AreaTexto value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} rows={2} /></Campo>
-        <p className="text-xs text-suave">Vale como sugestão ao faturar; o prazo informado na aprovação da proposta tem preferência e o valor da nota anexada sempre prevalece.</p>
+        <p className="text-xs text-suave">O prazo vale como sugestão ao faturar; o prazo informado na aprovação da proposta tem preferência.</p>
         {erro && <Aviso>{erro}</Aviso>}
         <Rodape onFechar={onFechar} salvando={salvando} rotulo="Salvar"
-          onSalvar={() => executar(() => salvarClienteFaturamento(f))} />
+          onSalvar={() => executar(() => salvarClienteFaturamento({ ...f, envio_portal_url: f.envio_portal_url.trim(), email_nf: f.email_nf.trim() }))} />
       </div>
     </Modal>
   );
@@ -433,3 +445,82 @@ export function DadosBancariosModal({ atual, onFechar }: { atual: string; onFech
     </Modal>
   );
 }
+
+// ---------- Material comprado pelo cliente (decisão 154) ----------
+export function MaterialModal({ pedido, onFechar }: { pedido: Pedido; onFechar: () => void }) {
+  const r = resumoPedido(pedido, pedido.fin_notas);
+  const limite = Math.max(0, r.total - r.faturado - r.solicitado);
+  const [f, setF] = useState({ descricao: '', valor: '', fornecedor: '', referencia: '', data: hojeISO() });
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const { erro, setErro, salvando, executar } = useSalvar(onFechar);
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  async function salvar() {
+    const v = lerValor(f.valor);
+    if (!f.descricao.trim()) return setErro('Informe a descrição do material.');
+    if (!(v > 0)) return setErro('Informe o valor do material.');
+    if (v > limite + 0.005) return setErro(`O material passa do saldo ainda não faturado (${moeda(limite)}).`);
+    await executar(() => lancarMaterial(pedido.id, { ...f, valor: v }, arquivo));
+  }
+  return (
+    <Modal aberto titulo="Material comprado pelo cliente" onFechar={onFechar}>
+      <div className="space-y-3">
+        <p className="text-sm text-suave">O valor sai do que a Fabriaço vai faturar. O valor aprovado da proposta continua {moeda(r.aprovado)}.</p>
+        <Campo rotulo="Descrição *"><Entrada value={f.descricao} onChange={(e) => set('descricao')(e.target.value)} placeholder="Ex.: chapas inox 304" /></Campo>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo rotulo="Valor *"><EntradaMoeda value={f.valor} onChange={set('valor')} /></Campo>
+          <Campo rotulo="Data"><CampoData value={f.data} onChange={set('data')} /></Campo>
+          <Campo rotulo="Fornecedor"><Entrada value={f.fornecedor} onChange={(e) => set('fornecedor')(e.target.value)} /></Campo>
+          <Campo rotulo="NF ou pedido do fornecedor"><Entrada value={f.referencia} onChange={(e) => set('referencia')(e.target.value)} /></Campo>
+        </div>
+        <Campo rotulo="NF do fornecedor (opcional)"><CampoArquivo arquivo={arquivo} onChange={setArquivo} accept="application/pdf,image/png,image/jpeg,image/webp,.xml" /></Campo>
+        {lerValor(f.valor) > 0 && <p className="text-xs text-suave">A faturar passa de {moeda(r.total)} para {moeda(Math.max(0, r.total - lerValor(f.valor)))}.</p>}
+        {erro && <Aviso>{erro}</Aviso>}
+        <Rodape onFechar={onFechar} salvando={salvando} rotulo="Lançar" onSalvar={salvar} />
+      </div>
+    </Modal>
+  );
+}
+export const desfazerMaterialAcao = (id: string) => (m: string) => desfazerMaterial(id, m);
+
+// ---------- Enviar a NF ao cliente (decisão 154): instrução do cliente, e-mail pronto e "Marcar como enviada" ----------
+export function EnviarNfModal({ nota, pedido, cliente, onFechar, onAbrirPdf }: {
+  nota: Nota; pedido: Pick<Pedido, 'cliente_nome' | 'pedido_cliente'>; cliente?: ClienteFaturamento; onFechar: () => void; onAbrirPdf?: () => void;
+}) {
+  const [data, setData] = useState(hojeISO());
+  const [obs, setObs] = useState('');
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const { erro, salvando, executar } = useSalvar(onFechar);
+  const email = emailNf({ numero: nota.numero, pedidoCliente: pedido.pedido_cliente, cliente: pedido.cliente_nome, valor: Number(nota.valor_servico), vencimento: nota.vencimento, descricao: nota.descricao });
+  const para = (cliente?.email_nf ?? '').split(/[;,\s]+/).filter(Boolean).join(',');
+  const mailto = `mailto:${para}?subject=${encodeURIComponent(email.assunto)}&body=${encodeURIComponent(email.corpo)}`;
+  const forma = cliente?.envio_forma;
+  return (
+    <Modal aberto titulo={`Enviar NF ${nota.numero} ao cliente`} onFechar={onFechar} largura="max-w-xl">
+      <div className="space-y-3">
+        <div className="rounded-lg bg-pagina p-3 text-sm ring-1 ring-borda">
+          <div className="font-medium">{pedido.cliente_nome}</div>
+          <div className="mt-0.5 text-suave">{forma ? ROTULO_ENVIO[forma] : 'Forma de envio não definida (ajuste em "Faturamento do cliente")'}{nota.emitida_em && ` · NF de ${dataBR(nota.emitida_em)}`}</div>
+          {cliente?.envio_instrucao && <p className="mt-1.5 whitespace-pre-wrap">{cliente.envio_instrucao}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {onAbrirPdf && nota.status === 'emitida' && <Botao variante="secundario" tamanho="sm" onClick={onAbrirPdf}><FileSearch size={14} /> Abrir o PDF da NF</Botao>}
+          {forma === 'portal' && cliente?.envio_portal_url && (
+            <a href={cliente.envio_portal_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-borda hover:bg-pagina"><ExternalLink size={14} /> Abrir o portal</a>
+          )}
+          {(forma === 'email' || para) && (
+            <a href={mailto} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-borda hover:bg-pagina"><Mail size={14} /> Abrir e-mail pronto</a>
+          )}
+        </div>
+        {(forma === 'email' || para) && <p className="text-xs text-suave">O e-mail abre no seu programa de e-mail já com destinatário, assunto e texto. Anexe o PDF antes de enviar.</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo rotulo="Enviada em"><CampoData value={data} onChange={setData} /></Campo>
+          <Campo rotulo="Observação"><Entrada value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: protocolo do portal" /></Campo>
+        </div>
+        <Campo rotulo="Comprovante (opcional: print do portal ou do e-mail)"><CampoArquivo arquivo={arquivo} onChange={setArquivo} accept="application/pdf,image/png,image/jpeg,image/webp" /></Campo>
+        {erro && <Aviso>{erro}</Aviso>}
+        <Rodape onFechar={onFechar} salvando={salvando} rotulo="Marcar como enviada" onSalvar={() => executar(() => marcarNfEnviada(nota, { data, obs: obs.trim() }, arquivo))} />
+      </div>
+    </Modal>
+  );
+}
+

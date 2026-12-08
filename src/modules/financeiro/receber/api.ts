@@ -14,10 +14,11 @@ export interface Nota {
   chave_acesso: string; emitida_em: string | null; competencia: string | null; mensagem: string; pdf_caminho: string | null; xml_caminho: string | null;
   recebido: number; recebido_em: string | null; observacao: string; cancelado_motivo: string; criado_em: string;
   tomador: { nome?: string; cnpj?: string };
+  envio_pendente: boolean; enviada_cliente_em: string | null; envio_obs: string; envio_comprovante: string | null;
 }
 export interface Pedido {
   id: string; origem: 'proposta' | 'avulso'; proposta_id: string | null; empresa_id: string | null; cliente_nome: string; cliente_cnpj: string;
-  proposta_codigo: string; titulo: string; pedido_cliente: string; valor_total: number; prazo_dias: number | null; status: StatusPedido;
+  proposta_codigo: string; titulo: string; pedido_cliente: string; valor_total: number; material_cliente: number; prazo_dias: number | null; status: StatusPedido;
   cancelado_motivo: string; criado_em: string; fin_notas: Nota[];
 }
 export interface Recebimento {
@@ -25,14 +26,22 @@ export interface Recebimento {
   lancado_em: string; estornado_em: string | null; estorno_motivo: string; lancador?: { nome: string } | null;
 }
 export interface EventoReceber { id: string; tipo: string; descricao: string; criado_em: string; usuarios?: { nome: string } | null }
-export interface ClienteFaturamento { empresa_id: string; retem_iss: boolean; iss_aliquota: number; prazo_dias: number | null; email_nf: string; observacoes: string }
-export type NotaComPedido = Nota & { fin_receber: Pick<Pedido, 'id' | 'cliente_nome' | 'proposta_codigo' | 'pedido_cliente' | 'titulo' | 'origem'> };
+export type FormaEnvio = 'portal' | 'email' | 'outro';
+export interface ClienteFaturamento {
+  empresa_id: string; retem_iss: boolean; iss_aliquota: number; prazo_dias: number | null; email_nf: string; observacoes: string;
+  envio_forma: FormaEnvio | null; envio_portal_url: string; envio_instrucao: string;
+}
+export interface MaterialCliente {
+  id: string; receber_id: string; descricao: string; valor: number; fornecedor: string; referencia: string; data: string | null;
+  arquivo_caminho: string | null; criado_em: string; desfeito_em: string | null; desfeito_motivo: string;
+}
+export type NotaComPedido = Nota & { fin_receber: Pick<Pedido, 'id' | 'cliente_nome' | 'proposta_codigo' | 'pedido_cliente' | 'titulo' | 'origem' | 'empresa_id'> };
 
 const PEDIDO = '*, fin_notas(*)';
 export const listarPedidos = async (): Promise<Pedido[]> => ok(await supabase.from('fin_receber').select(PEDIDO).order('criado_em', { ascending: false }));
 export const obterPedido = async (id: string): Promise<Pedido> => ok(await supabase.from('fin_receber').select(PEDIDO).eq('id', id).single());
 export const listarNotas = async (): Promise<NotaComPedido[]> =>
-  ok(await supabase.from('fin_notas').select('*, fin_receber(id, cliente_nome, proposta_codigo, pedido_cliente, titulo, origem)').order('criado_em', { ascending: false }));
+  ok(await supabase.from('fin_notas').select('*, fin_receber(id, cliente_nome, proposta_codigo, pedido_cliente, titulo, origem, empresa_id)').order('criado_em', { ascending: false }));
 export const listarRecebimentos = async (notas: string[]): Promise<Recebimento[]> => notas.length === 0 ? [] :
   ok(await supabase.from('fin_recebimentos').select('*, lancador:usuarios!fin_recebimentos_lancado_por_fkey(nome)').in('nota_id', notas).order('data'));
 export const listarEventosPedido = async (id: string): Promise<EventoReceber[]> =>
@@ -106,3 +115,24 @@ export const listarFaturamentoVendas = async (): Promise<{ proposta_id: string; 
 
 export const listarRecebimentosDesde = async (desde: string): Promise<{ valor: number; data: string }[]> =>
   ok(await supabase.from('fin_recebimentos').select('valor, data').gte('data', desde).is('estornado_em', null));
+
+// ---------- Material comprado pelo cliente (decisão 154) ----------
+export const listarMateriais = async (pedido: string): Promise<MaterialCliente[]> =>
+  ok(await supabase.from('fin_materiais_cliente').select('*').eq('receber_id', pedido).order('criado_em'));
+export async function lancarMaterial(pedido: string, d: Record<string, unknown>, arquivo: File | null): Promise<void> {
+  const arquivo_caminho = arquivo ? await enviarArquivoPedido(pedido, arquivo, arquivo.name) : null;
+  ok(await supabase.rpc('fin_material_lancar', { p_receber: pedido, p_dados: { ...d, arquivo_caminho } }));
+}
+export async function desfazerMaterial(id: string, motivo: string): Promise<void> {
+  ok(await supabase.rpc('fin_material_desfazer', { p_id: id, p_motivo: motivo }));
+}
+
+// ---------- Envio da NF ao cliente (decisão 154) ----------
+export async function marcarNfEnviada(nota: Nota, d: { data: string; obs: string }, comprovante: File | null): Promise<void> {
+  const caminho = comprovante ? await enviarArquivoPedido(nota.receber_id, comprovante, comprovante.name) : null;
+  ok(await supabase.rpc('fin_marcar_nf_enviada', { p_nota: nota.id, p_dados: { ...d, comprovante: caminho } }));
+}
+export async function desmarcarNfEnviada(nota: string): Promise<void> {
+  ok(await supabase.rpc('fin_desmarcar_nf_enviada', { p_nota: nota }));
+}
+

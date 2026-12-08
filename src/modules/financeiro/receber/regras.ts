@@ -31,7 +31,7 @@ export const COR_SITUACAO: Record<SituacaoNota, string> = {
 export interface NotaBase {
   tipo: TipoNota; status: StatusNota; valor_servico: number; valor_liquido: number; recebido: number; vencimento: string | null;
 }
-export interface PedidoBase { valor_total: number; status: StatusPedido }
+export interface PedidoBase { valor_total: number; material_cliente?: number; status: StatusPedido }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 export const falta = (n: NotaBase) => r2(Number(n.valor_liquido) - Number(n.recebido));
@@ -54,9 +54,11 @@ export function resumoPedido(p: PedidoBase, notas: NotaBase[]) {
   const solicitado = soma(vivas.filter((n) => n.status === 'solicitada'), (n) => n.valor_servico);
   const recebido = soma(emitidas, (n) => n.recebido);
   const aReceber = soma(emitidas, (n) => falta(n));
-  const total = Number(p.valor_total);
+  const aprovado = Number(p.valor_total);
+  const material = Number(p.material_cliente ?? 0);
+  const total = r2(Math.max(0, aprovado - material)); // valor que a Fabriaço fatura (aprovado − material do cliente)
   return {
-    total, faturado, solicitado, recebido, aReceber,
+    aprovado, material, total, faturado, solicitado, recebido, aReceber,
     saldoFaturar: r2(Math.max(0, total - faturado - solicitado)),
     pctFaturado: total > 0 ? Math.min(100, Math.round((faturado / total) * 1000) / 10) : 0,
     retido: r2(soma(emitidas, (n) => n.valor_servico) - soma(emitidas, (n) => n.valor_liquido)),
@@ -197,3 +199,21 @@ export function porExtenso(valor: number): string {
   const parteCent = cent ? `${inteiroPorExtenso(cent)} ${cent === 1 ? 'centavo' : 'centavos'}` : '';
   return [parteReais, parteCent].filter(Boolean).join(' e ') || 'zero reais';
 }
+
+// ---------- Envio da NF ao cliente (decisão 154) ----------
+export const ROTULO_ENVIO: Record<'portal' | 'email' | 'outro', string> = { portal: 'Portal do cliente', email: 'E-mail', outro: 'Outro' };
+
+// E-mail pronto para o cliente: assunto e texto. O PDF da NF vai anexado à mão.
+export function emailNf(d: { numero: string; pedidoCliente: string; cliente: string; valor: number; vencimento: string | null; descricao: string }) {
+  const assunto = ['NFS-e ' + d.numero, 'Fabriaço', d.pedidoCliente && 'Pedido ' + d.pedidoCliente].filter(Boolean).join(' – ');
+  const corpo = [
+    'Prezados,', '',
+    `Segue em anexo a NFS-e nº ${d.numero}${d.pedidoCliente ? `, referente ao pedido ${d.pedidoCliente}` : ''}.`, '',
+    `Descrição: ${d.descricao}`,
+    `Valor: ${moeda(d.valor).replace(/\u00a0/g, ' ')}`,
+    d.vencimento ? `Vencimento: ${dataBR(d.vencimento)}` : '',
+    '', 'Atenciosamente,', 'Fabriaço Brasil',
+  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  return { assunto, corpo };
+}
+

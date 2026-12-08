@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conferirNf, descricaoSugerida, lerDanfse, montarMensagem, resumoPedido, situacaoNota, type Celula, type NotaBase } from './regras';
+import { conferirNf, descricaoSugerida, emailNf, lerDanfse, montarMensagem, resumoPedido, situacaoNota, type Celula, type NotaBase } from './regras';
 
 const n = (x: Partial<NotaBase>): NotaBase => ({ tipo: 'nfse', status: 'emitida', valor_servico: 100, valor_liquido: 95, recebido: 0, vencimento: '2026-12-20', ...x });
 const hoje = '2026-12-07';
@@ -85,5 +85,18 @@ describe('valor por extenso', () => {
     expect(porExtenso(201516.53)).toBe('duzentos e um mil quinhentos e dezesseis reais e cinquenta e três centavos');
     expect(porExtenso(1000000)).toBe('um milhão de reais');
     expect(porExtenso(0.5)).toBe('cinquenta centavos');
+  });
+});
+
+describe('material do cliente e envio da NF (decisão 154)', () => {
+  it('abate o material do valor a faturar', () => {
+    const r = resumoPedido({ valor_total: 300000, material_cliente: 100000, status: 'aberto' }, []);
+    expect(r).toMatchObject({ aprovado: 300000, material: 100000, total: 200000, saldoFaturar: 200000 });
+  });
+  it('monta o e-mail da NF', () => {
+    const e = emailNf({ numero: '14', pedidoCliente: '123', cliente: 'CLIENTE', valor: 1000, vencimento: '2027-01-07', descricao: 'PEDIDO 123 SERVIÇO PRESTADO' });
+    expect(e.assunto).toBe('NFS-e 14 – Fabriaço – Pedido 123');
+    expect(e.corpo).toContain('Segue em anexo a NFS-e nº 14, referente ao pedido 123.');
+    expect(e.corpo).toContain('Vencimento: 07/01/2027');
   });
 });

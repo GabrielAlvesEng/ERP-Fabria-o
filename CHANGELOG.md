@@ -318,3 +318,5 @@
 
 - Correção: o bucket `engenharia` só aceitava imagens, e o envio de DXF dava "mime type application/octet-stream is not supported". Migration `20261208000098_engenharia_bucket_arquivos.sql` (aplicada) libera PDF, DXF e IGES e sobe o limite para 50 MB; o envio passa o tipo pela extensão.
 - **Decisão 152:** lotes nas Peças de produção (criar lote, adicionar peças dos quatro setores, fechar e enviar), Laser tubo separado do Laser chapa (aba Tubo na página Laser, aceita STEP), sem "peça sem arquivo". Migration `20261208000099_producao_lotes.sql`.
+- **Decisão 154:** material comprado pelo cliente (abate do valor a faturar, com NF do fornecedor) e controle de envio da NF ao cliente (forma por cliente, pendência "Enviar ao cliente", e-mail pronto). Migration `20261208000100_financeiro_material_envio.sql` aplicada no Supabase e testada em transação desfeita (material bloqueado acima do saldo, faturar o total bloqueado, Kanban Emitido NF com 70%, pendência de envio, marcar enviada, desfazer material volta para Aprovado). Typecheck, testes e build ok; telas conferidas com dados simulados.
+

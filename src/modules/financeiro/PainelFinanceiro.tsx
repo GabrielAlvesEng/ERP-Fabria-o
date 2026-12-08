@@ -46,6 +46,7 @@ export function PainelFinanceiro() {
   // À receber (decisão 147).
   const abertosRec = pedidos.filter((p) => p.status === 'aberto');
   const resumos = abertosRec.map((p) => resumoPedido(p, p.fin_notas));
+  const aEnviar = pedidos.flatMap((p) => p.fin_notas).filter((n) => n.envio_pendente && n.status === 'emitida');
   const notasVencidas = abertosRec.flatMap((p) => p.fin_notas).filter((n) => situacaoNota(n, hoje, dias) === 'vencida');
   const cartoesReceber: [string, string, string, string][] = [
     ['Saldo a faturar', moeda(resumos.reduce((s, r) => s + r.saldoFaturar, 0)), '', '/financeiro/receber'],
@@ -81,6 +82,11 @@ export function PainelFinanceiro() {
           </Link>
         ))}
       </div>
+      {aEnviar.length > 0 && (
+        <Link to="/financeiro/notas?situacao=enviar" className="mb-3 block rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
+          {aEnviar.length} NF{aEnviar.length > 1 ? 's' : ''} para enviar ao cliente (portal ou e-mail).
+        </Link>
+      )}
       {semData.length > 0 && (
         <Link to="/financeiro/contas" className="mb-5 block rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
           {semData.length} parcela(s) sem data de pagamento ({moeda(soma(semData))}): aguardando a entrega ou com vencimento a definir.

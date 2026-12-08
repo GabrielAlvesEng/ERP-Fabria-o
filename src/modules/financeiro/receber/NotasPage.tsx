@@ -16,7 +16,7 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 export function NotasPage() {
   const { data: notas = [], isLoading } = useQuery({ queryKey: ['financeiro', 'notas'], queryFn: listarNotas });
   const [params, setParams] = useSearchParams();
-  const situacao = (params.get('situacao') ?? '') as SituacaoNota | '';
+  const situacao = (params.get('situacao') ?? '') as SituacaoNota | 'enviar' | '';
   const [mes, setMes] = useState('');
   const [cliente, setCliente] = useState('');
   const [tipo, setTipo] = useState('');
@@ -29,7 +29,7 @@ export function NotasPage() {
   const meses = useMemo(() => [...new Set(notas.map(dataRef))].sort().reverse(), [notas]);
   const clientes = useMemo(() => [...new Set(notas.map((n) => n.fin_receber.cliente_nome).filter(Boolean))].sort(), [notas]);
   const lista = notas.filter((n) => (!mes || dataRef(n) === mes) && (!cliente || n.fin_receber.cliente_nome === cliente) && (!tipo || n.tipo === tipo)
-    && (!situacao || situacaoNota(n, hoje, dias) === situacao)
+    && (!situacao || (situacao === 'enviar' ? n.envio_pendente && n.status === 'emitida' : situacaoNota(n, hoje, dias) === situacao))
     && (!busca || `${n.numero} ${n.chave_acesso} ${n.descricao} ${n.fin_receber.cliente_nome} ${n.fin_receber.pedido_cliente} ${n.fin_receber.proposta_codigo}`.toLowerCase().includes(busca.toLowerCase())))
     .sort((a, b) => (b.emitida_em ?? b.criado_em).localeCompare(a.emitida_em ?? a.criado_em));
   const validas = lista.filter((n) => n.status === 'emitida');
@@ -56,7 +56,7 @@ export function NotasPage() {
           <option value="">Todos os clientes</option>{clientes.map((c) => <option key={c}>{c}</option>)}
         </Selecao>
         <Selecao value={situacao} onChange={(e) => setParams(e.target.value ? { situacao: e.target.value } : {})} className="w-48">
-          <option value="">Todas as situações</option>{Object.entries(ROTULO_SITUACAO).map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+          <option value="">Todas as situações</option>{Object.entries(ROTULO_SITUACAO).map(([k, r]) => <option key={k} value={k}>{r}</option>)}<option value="enviar">Enviar ao cliente</option>
         </Selecao>
         <Selecao value={tipo} onChange={(e) => setTipo(e.target.value)} className="w-36">
           <option value="">NF e recibos</option><option value="nfse">Só NF</option><option value="recibo">Só recibos</option>
@@ -95,7 +95,7 @@ export function NotasPage() {
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{moeda(n.valor_liquido)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{moeda(n.recebido)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{dataBR(n.vencimento)}</td>
-                  <td className="px-3 py-2"><SeloSituacao s={situacaoNota(n, hoje, dias)} /></td>
+                  <td className="px-3 py-2"><SeloSituacao s={situacaoNota(n, hoje, dias)} />{n.envio_pendente && n.status === 'emitida' && <div className="mt-0.5 whitespace-nowrap text-xs font-semibold text-amber-600">Enviar ao cliente</div>}</td>
                   <td className="px-3 py-2 text-right">{n.pdf_caminho && <button onClick={() => abrir(n.pdf_caminho!)} className="rounded p-1.5 text-suave hover:bg-pagina hover:text-texto" aria-label="Abrir PDF"><FileText size={15} /></button>}</td>
                 </tr>
               ))}

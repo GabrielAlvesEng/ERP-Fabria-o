@@ -113,7 +113,7 @@ Boleto e conciliação bancária automática, NF de produto (NF-e de venda de ma
 6. Ler o PDF da NF automaticamente: sim.
 7. Só Gabriel e Fabiano por enquanto.
 
-## 9. Segunda rodada (08/12/2026): envio da NF ao cliente e material comprado pelo cliente (aguardando aprovação)
+## 9. Segunda rodada (08/12/2026): envio da NF ao cliente e material comprado pelo cliente (aprovado e feito, decisão 154)
 
 Já feito sem esperar (decisão 153): mensagem no modelo do Gabriel e ISS decidido pelo escritório.
 
@@ -136,4 +136,8 @@ Pedido: "fechamos o pedido por 300mil e o cliente vai comprar o material pra gen
 ### Perguntas
 1. O material do cliente costuma ser conhecido já na aprovação (dá para pôr na janela de aprovação em Vendas) ou só aparece depois? Proposta: lançar no Financeiro, a qualquer momento.
 2. O envio da NF ao cliente é sempre você ou o Fabiano, ou o escritório às vezes manda direto (aí a pendência não faz sentido para aquele cliente)?
+
+### Respostas do Gabriel (08/12/2026)
+1. "Pode ser definido na negociação com o cliente em vendas, mas o valor que vai ser gasto e só depois quando compras fazer a compra (aconselho deixar para o financeiro fazer esse controle, ele tira do saldo à receber o valor do material, pode até anexar a NF do fornecedor e isso ficar salvo)". Feito assim: lançamento no Financeiro com a NF do fornecedor.
+2. "Vamos deixar que só eu mando para o cliente, tanto no sistema deles, tanto no email (pode até criar um email automatico para enviar no email)". Feito o e-mail pronto (abre no programa de e-mail); envio automático depende de uma conta de e-mail de envio, para depois.
 
