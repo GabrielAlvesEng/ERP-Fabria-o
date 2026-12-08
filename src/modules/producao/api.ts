@@ -22,14 +22,14 @@ export interface Peca {
 }
 
 // Lotes (decisão 152): a Engenharia junta as peças do projeto num lote e envia o lote inteiro para a produção.
-export interface Lote { id: string; projeto_id: string; numero: number; nome: string; status: 'aberto' | 'enviado'; observacoes: string; enviado_em: string | null; criado_em: string }
+export interface Lote { id: string; projeto_id: string; numero: number; nome: string; status: 'aberto' | 'enviado'; observacoes: string; prazo: string | null; enviado_em: string | null; criado_em: string }
 export async function listarLotes(projeto: string): Promise<Lote[]> {
-  return (ok(await supabase.from('prod_lotes').select('id, projeto_id, numero, nome, status, observacoes, enviado_em, criado_em')
+  return (ok(await supabase.from('prod_lotes').select('id, projeto_id, numero, nome, status, observacoes, prazo, enviado_em, criado_em')
     .eq('projeto_id', projeto).is('excluido_em', null).order('numero')) as Lote[]) ?? [];
 }
 export const useLotesProjeto = (projeto: string) => useQuery({ queryKey: ['producao', 'lotes', projeto], queryFn: () => listarLotes(projeto) });
 export const criarLote = async (projeto: string, nome?: string) => ok(await supabase.rpc('prod_criar_lote', { p_projeto: projeto, p_nome: nome ?? null })) as string;
-export const renomearLote = async (lote: string, nome: string) => { ok(await supabase.rpc('prod_renomear_lote', { p_lote: lote, p_nome: nome })); };
+export const salvarLote = async (lote: string, nome: string, prazo: string | null) => { ok(await supabase.rpc('prod_salvar_lote', { p_lote: lote, p_nome: nome, p_prazo: prazo })); };
 export const excluirLote = async (lote: string) => { ok(await supabase.rpc('prod_excluir_lote', { p_lote: lote })); };
 export const enviarLote = async (lote: string) => ok(await supabase.rpc('prod_enviar_lote', { p_lote: lote })) as number;
 export type DadosPeca = Partial<Pick<Peca, 'codigo' | 'descricao' | 'material' | 'espessura' | 'forma' | 'quantidade' | 'prioridade' | 'necessario_em' | 'observacoes'>>;

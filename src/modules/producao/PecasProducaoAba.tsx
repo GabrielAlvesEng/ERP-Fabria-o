@@ -4,8 +4,8 @@ import { Download, Factory, FileUp, FolderOpen, Layers, Pencil, Plus, Send, Tras
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, CampoCelula, Cartao, EsqueletoTabela, Modal, Selo, Vazio } from '@/shared/ui';
-import { abrirArquivo, criarLote, criarPeca, editarPeca, enviarArquivo, enviarLote, excluirLote, excluirPeca, liberarPecas, reabrirPeca, renomearLote, terceirizarPecas, useLotesProjeto, usePecasProjeto, type DadosPeca, type Peca } from './api';
-import { arquivoAceito, casarArquivos, fmtQtd, infoSetor, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
+import { abrirArquivo, criarLote, criarPeca, editarPeca, enviarArquivo, enviarLote, excluirLote, excluirPeca, liberarPecas, reabrirPeca, salvarLote, terceirizarPecas, useLotesProjeto, usePecasProjeto, type DadosPeca, type Peca } from './api';
+import { arquivoAceito, casarArquivos, fmtQtd, gruposMaterialEspessura, infoSetor, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
 
 // Engenharia → projeto → "Peças de produção" (decisões 149 e 152). As peças ficam em lotes: a Engenharia cria o lote,
 // adiciona as peças de laser chapa, laser tubo, dobra e usinagem (sempre com arquivo) e envia o lote inteiro para a produção.
@@ -56,7 +56,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
       if (!c.peca && !aberto) { foraDoLote++; continue; }
       const arquivo = aceitos.find((f) => f.name === c.nome)!;
       const dados: DadosPeca = { ...extra, ...(c.quantidade ? { quantidade: c.quantidade } : {}) };
-      const id = c.peca?.id ?? await criarPeca(projetoId, lote.id, setor, { codigo: c.codigo, forma, ...dados });
+      const id = c.peca?.id ?? await criarPeca(projetoId, lote.id, setor, { codigo: c.codigo, forma, necessario_em: lote.prazo, ...dados });
       if (c.peca && Object.keys(dados).length) await editarPeca(id, dados);
       await enviarArquivo(id, arquivo);
       if (c.peca) trocados++; else novas++;
@@ -106,18 +106,28 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
             <div>
               <div className="flex items-center gap-2 text-lg font-semibold">{lote.nome}
                 {editar && <button className="rounded p-1 text-suave hover:text-texto" title="Renomear lote"
-                  onClick={() => { const nome = prompt('Nome do lote', lote.nome); if (nome && nome.trim() && nome.trim() !== lote.nome) agir(() => renomearLote(lote.id, nome.trim())); }}><Pencil size={14} /></button>}
+                  onClick={() => { const nome = prompt('Nome do lote', lote.nome); if (nome && nome.trim() && nome.trim() !== lote.nome) agir(() => salvarLote(lote.id, nome.trim(), lote.prazo)); }}><Pencil size={14} /></button>}
               </div>
               <div className="text-sm text-suave">
                 {aberto ? 'Aberto: adicione as peças de cada setor e envie o lote quando estiver completo.' : `Enviado para a produção em ${dataBR(lote.enviado_em?.slice(0, 10) ?? null)}. Para peças novas, crie outro lote.`}
               </div>
             </div>
-            {editar && aberto && (
-              <div className="flex flex-wrap gap-2">
-                {doLote.length === 0 && <Botao variante="fantasma" tamanho="sm" disabled={ocupado} onClick={() => agir(() => excluirLote(lote.id), 'Lote excluído.')}><Trash2 size={14} /> Excluir lote</Botao>}
-                <Botao disabled={ocupado || !envio.ok} title={envio.motivo} onClick={() => setEnviando(true)}><Send size={15} /> Fechar e enviar para produção</Botao>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-sm"><span className="text-suave">Prazo do lote</span>
+                {editar ? <input type="date" value={lote.prazo ?? ''} disabled={ocupado} onChange={(e) => agir(() => salvarLote(lote.id, lote.nome, e.target.value || null))}
+                  className="rounded-lg border border-slate-300 bg-transparent px-2 py-1.5 text-sm dark:border-marinho-500" />
+                  : <b>{dataBR(lote.prazo)}</b>}
+              </label>
+              {editar && aberto && (
+                <>
+                  <Botao variante="fantasma" tamanho="sm" disabled={ocupado}
+                    onClick={() => confirm(doLote.length ? `Apagar o ${lote.nome} e as ${doLote.length} peça(s) dele?` : `Apagar o ${lote.nome}?`) && agir(async () => { await excluirLote(lote.id); setLoteEscolhido(null); }, 'Lote apagado.')}>
+                    <Trash2 size={14} /> Apagar lote
+                  </Botao>
+                  <Botao disabled={ocupado || !envio.ok} title={envio.motivo} onClick={() => setEnviando(true)}><Send size={15} /> Fechar e enviar para produção</Botao>
+                </>
+              )}
+            </div>
           </Cartao>
           {aberto && !envio.ok && doLote.length > 0 && <Aviso tipo="info">Para enviar: {envio.motivo}</Aviso>}
 
@@ -212,37 +222,36 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
     <div className="overflow-x-auto">
       <input ref={(el) => { trocarArquivo.current.el = el; }} type="file" accept={info.aceita} className="sr-only"
         onChange={(e) => { const f = e.target.files?.[0]; const p = trocarArquivo.current.peca; e.target.value = ''; if (f && p) agir(() => enviarArquivo(p.id, f), 'Arquivo enviado.'); }} />
-      <table className="w-full min-w-[1050px] text-sm">
+      <table className="w-full min-w-[820px] text-sm">
         <thead className="bg-pagina text-left text-xs text-suave">
           <tr>
             <th className="w-8 px-3 py-2">{editar && <Caixa marcado={todos.length > 0 && todos.every((p) => sel.has(p.id))} onChange={setTodos} />}</th>
             <th className="px-2 py-2 font-medium">Peça</th>
-            <th className="px-2 py-2 font-medium">Descrição</th>
             <th className="px-2 py-2 font-medium">Material</th>
             {setor !== 'usinagem' && <th className="w-24 px-2 py-2 font-medium">Espessura</th>}
             <th className="w-20 px-2 py-2 text-right font-medium">Qtd</th>
-            <th className="w-28 px-2 py-2 font-medium">Prazo</th>
             <th className="px-2 py-2 font-medium">Arquivo</th>
             <th className="px-2 py-2 font-medium">Situação</th>
             <th className="w-16 px-2 py-2" />
           </tr>
         </thead>
         <tbody className="divide-y divide-borda">
-          {pecas.map((p) => {
+          {gruposMaterialEspessura(pecas).flatMap((g) => [
+            <tr key={`g-${g.chave}`} className="bg-pagina/60">
+              <td className="px-3 py-1.5">{editar && <Caixa marcado={g.pecas.filter((p) => p.destino === 'interno' && p.status !== 'concluida').every((p) => sel.has(p.id)) && g.pecas.some((p) => sel.has(p.id))}
+                onChange={(v) => g.pecas.filter((p) => p.destino === 'interno' && p.status !== 'concluida').forEach((p) => trocar(p.id, v))} />}</td>
+              <td colSpan={20} className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-suave">{g.titulo} <span className="font-normal normal-case">· {g.pecas.length} peça(s), {fmtQtd(g.pecas.reduce((s, p) => s + p.quantidade, 0))} un</span></td>
+            </tr>,
+            ...g.pecas.map((p) => {
             const pode = editar && p.destino === 'interno';
             const s = situacao(p, setor);
             return (
               <tr key={p.id} className="align-middle hover:bg-pagina">
                 <td className="px-3 py-1.5">{pode && p.status !== 'concluida' && <Caixa marcado={sel.has(p.id)} onChange={(v) => trocar(p.id, v)} />}</td>
                 <td className="px-1 py-1 font-medium"><CampoCelula valor={p.codigo} disabled={!pode} onConfirmar={(v) => v.trim() && salvar(p, { codigo: v.trim() })} /></td>
-                <td className="px-1 py-1"><CampoCelula valor={p.descricao} disabled={!pode} placeholder="—" onConfirmar={(v) => salvar(p, { descricao: v })} /></td>
                 <td className="px-1 py-1"><CampoCelula valor={p.material} disabled={!pode} lista="prod-materiais" placeholder="Ex.: Aço carbono" onConfirmar={(v) => salvar(p, { material: v })} /></td>
                 {setor !== 'usinagem' && <td className="px-1 py-1"><CampoCelula valor={p.espessura} disabled={!pode} placeholder='3 mm, 3/16"' onConfirmar={(v) => salvar(p, { espessura: v })} /></td>}
                 <td className="px-1 py-1 text-right"><CampoCelula valor={fmtQtd(p.quantidade)} disabled={!pode} onConfirmar={(v) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); if (n > 0) salvar(p, { quantidade: n }); }} /></td>
-                <td className="px-1 py-1">
-                  {pode ? <input type="date" value={p.necessario_em ?? ''} onChange={(e) => salvar(p, { necessario_em: e.target.value || null })} className="w-full rounded-md border border-transparent bg-transparent px-1 py-1 text-sm hover:border-slate-300 focus:border-roxo-500 dark:hover:border-marinho-500" />
-                    : <span className="px-2">{dataBR(p.necessario_em)}</span>}
-                </td>
                 <td className="px-2 py-1">
                   <div className="flex items-center gap-1.5">
                     {p.arquivo_caminho ? (
@@ -268,7 +277,7 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
                 </td>
               </tr>
             );
-          })}
+          })])}
         </tbody>
       </table>
       <datalist id="prod-materiais">{['Aço carbono', 'Inox 304', 'Inox 316', 'Alumínio', 'Galvanizado'].map((m) => <option key={m} value={m} />)}</datalist>

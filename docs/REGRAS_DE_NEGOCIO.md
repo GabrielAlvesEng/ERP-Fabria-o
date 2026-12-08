@@ -481,6 +481,11 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - **Envio da NF:** no "Faturamento do cliente", a forma (portal, e-mail ou outro), link do portal, e-mail(s) e instrução. Toda NF anexada a partir de agora fica com a pendência **"Enviar ao cliente"** (no pedido, na lista de notas, no painel e no sino) até alguém marcar "enviada" (data, observação, comprovante opcional); dá para desmarcar. NFs anteriores não ficam pendentes. Quem envia é o Gabriel.
    - **E-mail:** o botão "Abrir e-mail pronto" abre o programa de e-mail com destinatário, assunto ("NFS-e nº – Fabriaço – Pedido nº") e texto; o PDF é anexado à mão. Enviar sozinho pelo ERP precisa de uma conta de e-mail de envio (ex.: nf@ da empresa) e fica para quando o Gabriel quiser.
 
+155. **Lote com prazo, apagar lote aberto e peças por material e espessura (08/12/2026)** (pedido do Gabriel: "Na linha não precisa de descrição e nem prazo (Prazo pode ser no total do lote)"; "Tem que ter um jeito de apagar o lote ainda em rascunho"; "Tem que organizar as peças por espessura e material"). Complementa a decisão 152:
+   - O **prazo é do lote** (copiado para as peças, a fila do operador continua ordenando por ele). As colunas Descrição e Prazo saíram da linha da peça.
+   - **Apagar lote**: lote ainda não enviado pode ser apagado com as peças dele (exclusão lógica), desde que nenhuma peça tenha sido terceirizada.
+   - Na Engenharia as peças de cada setor aparecem em grupos de **material e espessura** (espessura da menor para a maior, entendendo polegada e mm); na fila do operador os grupos seguem a mesma ordem. Migration `20261208000101_producao_lote_prazo.sql`.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

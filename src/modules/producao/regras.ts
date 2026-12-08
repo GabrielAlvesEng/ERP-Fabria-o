@@ -88,6 +88,30 @@ export function progresso(pecas: PecaResumo[]): { feitas: number; total: number 
   return { feitas: validas.filter(pecaFeita).length, total: validas.length };
 }
 
+// Espessura em mm para ordenar: '1/2"' → 12,7; '3/16' → 4,76; '1 1/4"' → 31,75; '3,00 mm' → 3; '#14' fica no fim.
+export function espessuraMm(txt: string): number {
+  const t = txt.trim().toLowerCase().replace(',', '.');
+  const m = /(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:\.\d+)?)/.exec(t);
+  if (!m) return Number.POSITIVE_INFINITY;
+  if (m[1]) return (Number(m[1]) + Number(m[2]) / Number(m[3])) * 25.4; // 1 1/4"
+  if (m[4]) return (Number(m[4]) / Number(m[5])) * 25.4;               // 1/2" (fração é sempre polegada)
+  const v = Number(m[6]);
+  return /["”]|''|pol/.test(t) ? v * 25.4 : v;                          // 1" ou 3 mm
+}
+
+// Engenharia: peças do lote em grupos de material e espessura (espessura da menor para a maior).
+export function gruposMaterialEspessura<P extends { material: string; espessura: string; codigo: string }>(pecas: P[]): { chave: string; titulo: string; pecas: P[] }[] {
+  const grupos = new Map<string, { chave: string; titulo: string; mat: string; mm: number; pecas: P[] }>();
+  for (const p of pecas) {
+    const k = chave(`${p.material}|${p.espessura}`);
+    if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: [p.material || 'Sem material', p.espessura || 'sem espessura'].join(' · '), mat: chave(p.material) || '~', mm: espessuraMm(p.espessura), pecas: [] });
+    grupos.get(k)!.pecas.push(p);
+  }
+  return [...grupos.values()]
+    .sort((a, b) => (a.mat === b.mat ? a.mm - b.mm : a.mat === '~' ? 1 : b.mat === '~' ? -1 : a.mat.localeCompare(b.mat, 'pt-BR')))
+    .map((g) => ({ chave: g.chave, titulo: g.titulo, pecas: g.pecas.sort((x, y) => x.codigo.localeCompare(y.codigo, 'pt-BR', { numeric: true })) }));
+}
+
 export const fmtQtd = (n: number) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 
 // Agrupamentos da fila do operador.
@@ -95,7 +119,7 @@ export type Agrupar = 'material' | 'espessura' | 'projeto';
 export function agrupar<P extends { material: string; espessura: string; projeto_codigo: string; projeto_titulo: string; forma: string; lote_nome?: string; lote_numero?: number | null }>(
   pecas: P[], modo: Agrupar,
 ): { chave: string; titulo: string; pecas: P[] }[] {
-  const grupos = new Map<string, { chave: string; titulo: string; pecas: P[] }>();
+  const grupos = new Map<string, { chave: string; titulo: string; mat: string; mm: number; pecas: P[] }>();
   for (const p of pecas) {
     let k: string; let t: string;
     if (modo === 'projeto') {
@@ -105,10 +129,15 @@ export function agrupar<P extends { material: string; espessura: string; projeto
     else if (modo === 'espessura') { k = chave(p.espessura) || '~'; t = p.espessura ? `Espessura ${p.espessura}` : 'Sem espessura'; }
     else {
       const partes = [p.material || 'Sem material', p.espessura].filter(Boolean);
-      k = chave(`${p.material}|${p.espessura}`) || '~'; t = partes.join(' · ');
+      k = p.material || p.espessura ? chave(`${p.material}|${p.espessura}`) : '~'; t = partes.join(' · ');
     }
-    if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: t, pecas: [] });
+    if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: t, mat: modo === 'material' ? chave(p.material) || '\uffff' : '', mm: espessuraMm(p.espessura), pecas: [] });
     grupos.get(k)!.pecas.push(p);
   }
-  return [...grupos.values()].sort((a, b) => (a.chave === '~' ? 1 : b.chave === '~' ? -1 : a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true })));
+  return [...grupos.values()].sort((a, b) => {
+    if (a.chave === '~') return 1;
+    if (b.chave === '~') return -1;
+    if (modo === 'projeto') return a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true });
+    return a.mat === b.mat ? a.mm - b.mm : a.mat.localeCompare(b.mat, 'pt-BR');
+  }).map(({ chave: c, titulo, pecas: l }) => ({ chave: c, titulo, pecas: l }));
 }

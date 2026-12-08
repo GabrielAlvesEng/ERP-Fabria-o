@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, lerNomePeca, moduloDoSetor, podeEnviarLote, pecaFeita, progresso, situacao } from './regras';
+import { espessuraMm, gruposMaterialEspessura, agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, lerNomePeca, moduloDoSetor, podeEnviarLote, pecaFeita, progresso, situacao } from './regras';
 import { crc32 } from '@/shared/lib/zip';
 
 const base = { status: 'liberada' as const, destino: 'interno' as const, quantidade: 10, feito: 0, compras_status: null };
@@ -11,6 +11,18 @@ describe('peças de produção', () => {
     expect(arquivoAceito('laser', 'P-01.pdf')).toBe(false);
     expect(arquivoAceito('dobra', 'P-01.pdf')).toBe(true);
     expect(arquivoAceito('usinagem', 'eixo.dxf')).toBe(false);
+  });
+  it('ordena por material e espessura', () => {
+    expect(espessuraMm('1/2"')).toBeCloseTo(12.7);
+    expect(espessuraMm('3/16')).toBeCloseTo(4.7625);
+    expect(espessuraMm('1 1/4"')).toBeCloseTo(31.75);
+    expect(espessuraMm('1"')).toBeCloseTo(25.4);
+    expect(espessuraMm('3,00 mm')).toBe(3);
+    const g = gruposMaterialEspessura([
+      { material: 'Inox 304', espessura: '3 mm', codigo: 'B' }, { material: 'Aço carbono', espessura: '1/2"', codigo: 'A2' },
+      { material: 'Aço carbono', espessura: '3/16"', codigo: 'A1' }, { material: 'Aço carbono', espessura: '1/2"', codigo: 'A0' }]);
+    expect(g.map((x) => x.titulo)).toEqual(['Aço carbono · 3/16"', 'Aço carbono · 1/2"', 'Inox 304 · 3 mm']);
+    expect(g[1].pecas.map((p) => p.codigo)).toEqual(['A0', 'A2']);
   });
   it('lote só sai com todas as peças internas com arquivo', () => {
     expect(podeEnviarLote([]).ok).toBe(false);
