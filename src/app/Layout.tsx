@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, Clock, Cog, Drill, FoldVertical, IdCard, Scissors, Truck, ListChecks, Lock, LogOut, Megaphone, Menu, Moon, ShieldCheck, ShoppingCart, Sun, Wallet, Warehouse, X } from 'lucide-react';
+import { BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, Clock, Cog, IdCard, Truck, ListChecks, Lock, LogOut, Megaphone, Menu, Moon, ShieldCheck, ShoppingCart, Sun, Wallet, Warehouse, X } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { useAno } from './AnoContext';
 import { aplicarTema, lerTema, type Tema } from './tema';
@@ -20,6 +20,7 @@ import { novasPara } from '@/modules/tarefas/regras';
 import { useAgendaAoVivo, useNovosAgenda } from '@/modules/agenda/api';
 import { AgendaSino, LembretesAgenda } from '@/modules/agenda/Lembretes';
 import { useFilaMunck } from '@/modules/munck/api';
+import { IconeDobra, IconeLaser, IconeUsinagem } from '@/shared/ui/iconesProducao';
 
 // Um item por módulo. As áreas de cada módulo ficam em abas superiores dentro dele.
 // Decisão 78: o menu é dividido em Operacionais (a operação dos projetos: Vendas, Engenharia, Fabricação...)
@@ -30,9 +31,9 @@ const modulos = [
   { to: '/compras', rotulo: 'Compras', icone: ShoppingCart, modulo: 'compras', grupo: 'operacional' },
   { to: '/almoxarifado', rotulo: 'Almoxarifado', icone: Warehouse, modulo: 'almoxarifado', grupo: 'operacional' },
   // Decisões 149 e 150: produção (Laser, Dobra, Usinagem) e Munck.
-  { to: '/laser', rotulo: 'Laser', icone: Scissors, modulo: 'laser', grupo: 'operacional' },
-  { to: '/dobra', rotulo: 'Dobra', icone: FoldVertical, modulo: 'dobra', grupo: 'operacional' },
-  { to: '/usinagem', rotulo: 'Usinagem', icone: Drill, modulo: 'usinagem', grupo: 'operacional' },
+  { to: '/laser', rotulo: 'Laser', icone: IconeLaser, modulo: 'laser', grupo: 'operacional' },
+  { to: '/dobra', rotulo: 'Dobra', icone: IconeDobra, modulo: 'dobra', grupo: 'operacional' },
+  { to: '/usinagem', rotulo: 'Usinagem', icone: IconeUsinagem, modulo: 'usinagem', grupo: 'operacional' },
   { to: '/munck', rotulo: 'Munck', icone: Truck, modulo: 'munck', grupo: 'operacional' },
   // Decisão 148: RH e Financeiro são operacionais; o grupo administrativo fica com o que é de cada pessoa.
   { to: '/rh', rotulo: 'RH', icone: IdCard, modulo: 'rh', grupo: 'operacional' },

@@ -20,6 +20,9 @@ describe('peças de produção', () => {
     expect(espessuraMm('1 1/4"')).toBeCloseTo(31.75);
     expect(espessuraMm('1"')).toBeCloseTo(25.4);
     expect(espessuraMm('3,00 mm')).toBe(3);
+    expect(espessuraMm('Tubo redondo 1.1/2" x 2,00')).toBeNaN();
+    const t = gruposMaterialEspessura([{ material: 'Aço carbono', espessura: 'Viga "U" 4"', codigo: 'X' }, { material: 'Aço carbono', espessura: 'Cantoneira 2" x 1/4"', codigo: 'Y' }]);
+    expect(t.map((x) => x.pecas[0].codigo)).toEqual(['Y', 'X']);
     const g = gruposMaterialEspessura([
       { material: 'Inox 304', espessura: '3 mm', codigo: 'B' }, { material: 'Aço carbono', espessura: '1/2"', codigo: 'A2' },
       { material: 'Aço carbono', espessura: '3/16"', codigo: 'A1' }, { material: 'Aço carbono', espessura: '1/2"', codigo: 'A0' }]);

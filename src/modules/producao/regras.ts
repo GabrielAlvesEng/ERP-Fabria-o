@@ -4,11 +4,12 @@
 export type Setor = 'laser' | 'laser_tubo' | 'dobra' | 'usinagem';
 export type StatusPeca = 'rascunho' | 'liberada' | 'concluida' | 'devolvida';
 
-export const SETORES: { id: Setor; rotulo: string; arquivo: string; aceita: string; feito: string; feitos: string }[] = [
-  { id: 'laser', rotulo: 'Laser chapa', arquivo: 'DXF', aceita: '.dxf,.DXF', feito: 'Cortado', feitos: 'Cortados' },
-  { id: 'laser_tubo', rotulo: 'Laser tubo', arquivo: 'IGES', aceita: '.igs,.iges,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
-  { id: 'dobra', rotulo: 'Dobra', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Dobrado', feitos: 'Dobrados' },
-  { id: 'usinagem', rotulo: 'Usinagem', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Usinado', feitos: 'Usinados' },
+// medida: o que vai na coluna "espessura" (no laser tubo é a especificação do tubo ou perfil).
+export const SETORES: { id: Setor; rotulo: string; arquivo: string; aceita: string; feito: string; feitos: string; medida: string; exemploMedida: string }[] = [
+  { id: 'laser', rotulo: 'Laser chapa', arquivo: 'DXF', aceita: '.dxf,.DXF', feito: 'Cortado', feitos: 'Cortados', medida: 'Espessura', exemploMedida: '1/2" ou 3 mm' },
+  { id: 'laser_tubo', rotulo: 'Laser tubo', arquivo: 'IGES', aceita: '.igs,.iges,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados', medida: 'Tubo / perfil', exemploMedida: 'Tubo redondo 1.1/2" x 2,00' },
+  { id: 'dobra', rotulo: 'Dobra', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Dobrado', feitos: 'Dobrados', medida: 'Espessura', exemploMedida: '3/16" ou 5 mm' },
+  { id: 'usinagem', rotulo: 'Usinagem', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Usinado', feitos: 'Usinados', medida: 'Medida', exemploMedida: 'Ø 2" x 150 mm' },
 ];
 export const infoSetor = (s: Setor) => SETORES.find((x) => x.id === s)!;
 
@@ -89,14 +90,24 @@ export function progresso(pecas: PecaResumo[]): { feitas: number; total: number 
 }
 
 // Espessura em mm para ordenar: '1/2"' → 12,7; '3/16' → 4,76; '1 1/4"' → 31,75; '3,00 mm' → 3; '#14' fica no fim.
+// Sugestões de tubo e perfil para o laser tubo.
+export const PERFIS_TUBO = ['Tubo redondo', 'Tubo quadrado', 'Tubo retangular', 'Viga "U"', 'Viga "I"', 'Viga "W"', 'Cantoneira', 'Barra chata', 'Metalon'];
+
 export function espessuraMm(txt: string): number {
   const t = txt.trim().toLowerCase().replace(',', '.');
+  if (/^[a-zà-ú]/i.test(t) && !/^#/.test(t)) return Number.NaN; // especificação de tubo/perfil: ordena pelo texto
   const m = /(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:\.\d+)?)/.exec(t);
   if (!m) return Number.POSITIVE_INFINITY;
   if (m[1]) return (Number(m[1]) + Number(m[2]) / Number(m[3])) * 25.4; // 1 1/4"
   if (m[4]) return (Number(m[4]) / Number(m[5])) * 25.4;               // 1/2" (fração é sempre polegada)
   const v = Number(m[6]);
   return /["”]|''|pol/.test(t) ? v * 25.4 : v;                          // 1" ou 3 mm
+}
+
+// Medida em mm quando dá (menor primeiro); texto (tubo/perfil) em ordem alfabética com números.
+function compararMedida(a: number, b: number, ta: string, tb: string): number {
+  if (Number.isNaN(a) || Number.isNaN(b)) return ta.localeCompare(tb, 'pt-BR', { numeric: true });
+  return a - b;
 }
 
 // Engenharia: peças do lote em grupos de material e espessura (espessura da menor para a maior).
@@ -108,8 +119,26 @@ export function gruposMaterialEspessura<P extends { material: string; espessura:
     grupos.get(k)!.pecas.push(p);
   }
   return [...grupos.values()]
-    .sort((a, b) => (a.mat === b.mat ? a.mm - b.mm : a.mat === '~' ? 1 : b.mat === '~' ? -1 : a.mat.localeCompare(b.mat, 'pt-BR')))
+    .sort((a, b) => (a.mat === b.mat ? compararMedida(a.mm, b.mm, a.titulo, b.titulo) : a.mat === '~' ? 1 : b.mat === '~' ? -1 : a.mat.localeCompare(b.mat, 'pt-BR')))
     .map((g) => ({ chave: g.chave, titulo: g.titulo, pecas: g.pecas.sort((x, y) => x.codigo.localeCompare(y.codigo, 'pt-BR', { numeric: true })) }));
+}
+
+// Fila do operador: dentro de cada bloco, as peças separadas pelo que o bloco não mostra (decisão 156).
+// Bloco de material/espessura → separa por projeto, lote e cliente; bloco de projeto → separa por material e espessura.
+export function subgrupos<P extends { material: string; espessura: string; codigo: string; projeto_codigo: string; projeto_titulo: string; cliente: string; lote_nome?: string; lote_numero?: number | null; necessario_em: string | null }>(
+  pecas: P[], modo: Agrupar,
+): { chave: string; titulo: string; detalhe: string; prazo: string | null; pecas: P[] }[] {
+  if (modo === 'projeto') return gruposMaterialEspessura(pecas).map((g) => ({ ...g, detalhe: '', prazo: null }));
+  const grupos = new Map<string, { chave: string; titulo: string; detalhe: string; prazo: string | null; pecas: P[] }>();
+  for (const p of pecas) {
+    const k = `${p.projeto_codigo}|${String(p.lote_numero ?? 0).padStart(4, '0')}`;
+    if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: [p.projeto_codigo, p.lote_nome].filter(Boolean).join(' · '), detalhe: p.cliente || p.projeto_titulo, prazo: p.necessario_em, pecas: [] });
+    const g = grupos.get(k)!;
+    if (p.necessario_em && (!g.prazo || p.necessario_em < g.prazo)) g.prazo = p.necessario_em;
+    g.pecas.push(p);
+  }
+  return [...grupos.values()].sort((a, b) => a.chave.localeCompare(b.chave, 'pt-BR', { numeric: true }))
+    .map((g) => ({ ...g, pecas: g.pecas.sort((x, y) => x.codigo.localeCompare(y.codigo, 'pt-BR', { numeric: true })) }));
 }
 
 export const fmtQtd = (n: number) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
@@ -138,6 +167,6 @@ export function agrupar<P extends { material: string; espessura: string; projeto
     if (a.chave === '~') return 1;
     if (b.chave === '~') return -1;
     if (modo === 'projeto') return a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true });
-    return a.mat === b.mat ? a.mm - b.mm : a.mat.localeCompare(b.mat, 'pt-BR');
+    return a.mat === b.mat ? compararMedida(a.mm, b.mm, a.titulo, b.titulo) : a.mat.localeCompare(b.mat, 'pt-BR');
   }).map(({ chave: c, titulo, pecas: l }) => ({ chave: c, titulo, pecas: l }));
 }

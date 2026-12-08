@@ -5,14 +5,14 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, Cartao, Cabecalho, Entrada, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, apontarPeca, baixarZip, devolverPeca, reabrirPeca, usePecasSetor, type Peca } from './api';
-import { agrupar, extensao, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
+import { agrupar, subgrupos, extensao, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
 import { NavLink } from 'react-router-dom';
 
 // Páginas Laser, Dobra e Usinagem (decisão 149): a fila de cada operador, independente das outras.
 const AGRUPAR_PADRAO: Record<Setor, Agrupar> = { laser: 'material', laser_tubo: 'material', dobra: 'espessura', usinagem: 'projeto' };
 const OPCOES_AGRUPAR: Record<Setor, [Agrupar, string][]> = {
   laser: [['material', 'Material e espessura'], ['projeto', 'Projeto e lote']],
-  laser_tubo: [['material', 'Material e espessura'], ['projeto', 'Projeto e lote']],
+  laser_tubo: [['material', 'Material e perfil'], ['projeto', 'Projeto e lote']],
   dobra: [['espessura', 'Espessura'], ['projeto', 'Projeto e lote']],
   usinagem: [['projeto', 'Projeto e lote'], ['material', 'Material']],
 };
@@ -109,19 +109,29 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
               <Botao variante="fantasma" tamanho="sm" disabled={ocupado} onClick={() => agir(() => baixarZip(g.pecas, `${info.rotulo} - ${g.titulo}`))}><FolderDown size={14} /> Baixar todos</Botao>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="text-left text-xs text-suave">
                   <tr>
                     <th className="w-8 px-4 py-2" />
-                    <th className="px-2 py-2 font-medium">Peça</th><th className="px-2 py-2 font-medium">Projeto</th>
-                    <th className="px-2 py-2 font-medium">Material</th>
-                    {setor !== 'usinagem' && <th className="px-2 py-2 font-medium">Espessura</th>}
-                    <th className="px-2 py-2 text-right font-medium">Qtd</th><th className="px-2 py-2 font-medium">Prazo</th>
+                    <th className="px-2 py-2 font-medium">Peça</th>
+                    {modo === 'espessura' && <th className="px-2 py-2 font-medium">Material</th>}
+                    <th className="px-2 py-2 text-right font-medium">Qtd</th>
+                    {modo === 'projeto' && <th className="px-2 py-2 font-medium">Prazo</th>}
                     <th className="px-2 py-2 font-medium">Arquivo</th><th className="px-2 py-2" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-borda">
-                  {g.pecas.map((p) => (
+                  {subgrupos(g.pecas, modo).flatMap((sg) => [
+                    <tr key={`sg-${sg.chave}`} className="bg-pagina/70">
+                      <td className="px-4 py-1.5">{operar && <Caixa marcado={sg.pecas.every((p) => sel.has(p.id))} onChange={(v) => sg.pecas.forEach((p) => marcar(p.id, v))} />}</td>
+                      <td colSpan={10} className="px-2 py-1.5 text-xs">
+                        <span className="font-mono font-semibold text-texto">{sg.titulo}</span>
+                        {sg.detalhe && <span className="ml-2 text-suave">{sg.detalhe}</span>}
+                        {sg.prazo && <span className={`ml-2 ${sg.prazo < hoje ? 'font-medium text-red-600' : 'text-suave'}`}>· prazo {dataBR(sg.prazo)}</span>}
+                        <span className="ml-2 text-suave">· {sg.pecas.length} peça(s)</span>
+                      </td>
+                    </tr>,
+                    ...sg.pecas.map((p) => (
                     <tr key={p.id} className="hover:bg-pagina">
                       <td className="px-4 py-2">{operar && <Caixa marcado={sel.has(p.id)} onChange={(v) => marcar(p.id, v)} />}</td>
                       <td className="px-2 py-2">
@@ -131,11 +141,9 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                         </div>
                         {(p.descricao || p.observacoes) && <div className="max-w-[240px] text-xs text-suave">{[p.descricao, p.observacoes].filter(Boolean).join(' · ')}</div>}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2"><div className="font-mono text-xs">{p.projeto_codigo}{p.lote_nome && <span className="ml-1 font-sans text-suave">· {p.lote_nome}</span>}</div><div className="max-w-[180px] truncate text-xs text-suave" title={p.projeto_titulo}>{p.cliente || p.projeto_titulo}</div></td>
-                      <td className="whitespace-nowrap px-2 py-2">{p.material || '—'}</td>
-                      {setor !== 'usinagem' && <td className="whitespace-nowrap px-2 py-2">{p.espessura || '—'}</td>}
+                      {modo === 'espessura' && <td className="whitespace-nowrap px-2 py-2">{p.material || '—'}</td>}
                       <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{p.feito > 0 ? <><span className="text-suave">{fmtQtd(p.feito)}/</span>{fmtQtd(p.quantidade)}</> : fmtQtd(p.quantidade)}</td>
-                      <td className={`whitespace-nowrap px-2 py-2 ${p.necessario_em && p.necessario_em < hoje ? 'font-medium text-red-600' : ''}`}>{dataBR(p.necessario_em)}</td>
+                      {modo === 'projeto' && <td className={`whitespace-nowrap px-2 py-2 ${p.necessario_em && p.necessario_em < hoje ? 'font-medium text-red-600' : ''}`}>{dataBR(p.necessario_em)}</td>}
                       <td className="px-2 py-2">
                         <button onClick={() => agir(() => abrirArquivo(p, ehLaser))} className="inline-flex items-center gap-1 whitespace-nowrap text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
                           {ehLaser ? <Download size={14} className="shrink-0" /> : <FileText size={14} className="shrink-0" />}{extensao(p.arquivo_nome).toUpperCase() || 'Arquivo'}
@@ -151,7 +159,7 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                         )}
                       </td>
                     </tr>
-                  ))}
+                  ))])}
                 </tbody>
               </table>
             </div>

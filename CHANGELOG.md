@@ -324,3 +324,4 @@
 - Correção (decisão 153): a mensagem ao escritório mostrava "Valor: R$ 0,00" na tela logo depois de faturar (o saldo era recarregado e a mensagem recalculada). Agora o texto fica congelado no momento de faturar; o que foi gravado na nota já estava certo.
 - Peças de produção: código da peça inteiro numa linha (Engenharia e filas), Peça antes de Projeto na fila, arquivo mostrado pelo tipo (DXF/IGES/PDF). O código deixa de ser editável na tela (vem do nome do arquivo).
 - Laser chapa aceita só DXF e Laser tubo só IGES (ajuste da decisão 152).
+- **Decisão 156:** fila do operador por material/espessura e, dentro, por projeto/lote/cliente (sem colunas repetidas); laser tubo com especificação do tubo/perfil; lixeira no lote aberto; ícones próprios de Laser, Dobra e Usinagem.

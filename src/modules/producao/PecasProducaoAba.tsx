@@ -5,7 +5,7 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, CampoCelula, Cartao, EsqueletoTabela, Modal, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, criarLote, criarPeca, editarPeca, enviarArquivo, enviarLote, excluirLote, excluirPeca, liberarPecas, reabrirPeca, salvarLote, terceirizarPecas, useLotesProjeto, usePecasProjeto, type DadosPeca, type Peca } from './api';
-import { arquivoAceito, casarArquivos, extensao, fmtQtd, gruposMaterialEspessura, infoSetor, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
+import { arquivoAceito, casarArquivos, extensao, fmtQtd, gruposMaterialEspessura, infoSetor, PERFIS_TUBO, podeEnviarLote, progresso, SETORES, situacao, type Setor } from './regras';
 
 // Engenharia → projeto → "Peças de produção" (decisões 149 e 152). As peças ficam em lotes: a Engenharia cria o lote,
 // adiciona as peças de laser chapa, laser tubo, dobra e usinagem (sempre com arquivo) e envia o lote inteiro para a produção.
@@ -39,6 +39,10 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
     try { await f(); if (msg) setAviso(msg); return true; } catch (e) { setErro(mensagemErro(e)); return false; } finally { setOcupado(false); await atualizar(); }
   };
   const escolherLote = (id: string) => { setLoteEscolhido(id); setSel(new Set()); setErro(''); setAviso(''); };
+  const apagarLote = (id: string, nome: string, n: number) => {
+    if (!confirm(n ? `Apagar o ${nome} e as ${n} peça(s) dele?` : `Apagar o ${nome}?`)) return;
+    agir(async () => { await excluirLote(id); setLoteEscolhido(null); }, `${nome} apagado.`);
+  };
   const novoLote = () => agir(async () => { const id = await criarLote(projetoId); setLoteEscolhido(id); setSel(new Set()); });
 
   // Envia vários arquivos: o nome diz pedido, código e quantidade (lerNomePeca). Arquivo de outro pedido é ignorado.
@@ -87,7 +91,11 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
             <button key={l.id} onClick={() => escolherLote(l.id)}
               className={`rounded-lg px-3 py-2 text-left text-sm ring-1 transition ${ativo ? 'bg-roxo-50 ring-roxo-300 dark:bg-roxo-700/20' : 'bg-superficie ring-borda hover:ring-roxo-200'}`}>
               <div className="flex items-center gap-2 font-semibold">{l.nome}
-                {l.status === 'aberto' ? <Selo cor="amarelo">Aberto</Selo> : <Selo cor="verde">Enviado</Selo>}</div>
+                {l.status === 'aberto' ? <Selo cor="amarelo">Aberto</Selo> : <Selo cor="verde">Enviado</Selo>}
+                {editar && l.status === 'aberto' && (
+                  <span role="button" tabIndex={0} title={`Apagar o ${l.nome}`} className="rounded p-0.5 text-suave hover:bg-red-50 hover:text-red-600"
+                    onClick={(e) => { e.stopPropagation(); apagarLote(l.id, l.nome, n); }}><Trash2 size={14} /></span>
+                )}</div>
               <div className="text-xs text-suave">{n} peça(s){l.enviado_em ? ` · enviado ${dataBR(l.enviado_em.slice(0, 10))}` : ''}</div>
             </button>
           );
@@ -120,8 +128,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
               </label>
               {editar && aberto && (
                 <>
-                  <Botao variante="fantasma" tamanho="sm" disabled={ocupado}
-                    onClick={() => confirm(doLote.length ? `Apagar o ${lote.nome} e as ${doLote.length} peça(s) dele?` : `Apagar o ${lote.nome}?`) && agir(async () => { await excluirLote(lote.id); setLoteEscolhido(null); }, 'Lote apagado.')}>
+                  <Botao variante="secundario" tamanho="sm" disabled={ocupado} className="text-red-600" onClick={() => apagarLote(lote.id, lote.nome, doLote.length)}>
                     <Trash2 size={14} /> Apagar lote
                   </Botao>
                   <Botao disabled={ocupado || !envio.ok} title={envio.motivo} onClick={() => setEnviando(true)}><Send size={15} /> Fechar e enviar para produção</Botao>
@@ -228,7 +235,7 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
             <th className="w-8 px-3 py-2">{editar && <Caixa marcado={todos.length > 0 && todos.every((p) => sel.has(p.id))} onChange={setTodos} />}</th>
             <th className="px-2 py-2 font-medium">Peça</th>
             <th className="px-2 py-2 font-medium">Material</th>
-            {setor !== 'usinagem' && <th className="w-24 px-2 py-2 font-medium">Espessura</th>}
+            {setor !== 'usinagem' && <th className={`${setor === 'laser_tubo' ? 'min-w-[220px]' : 'w-24'} px-2 py-2 font-medium`}>{info.medida}</th>}
             <th className="w-20 px-2 py-2 text-right font-medium">Qtd</th>
             <th className="px-2 py-2 font-medium">Arquivo</th>
             <th className="px-2 py-2 font-medium">Situação</th>
@@ -250,7 +257,7 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
                 <td className="px-3 py-1.5">{pode && p.status !== 'concluida' && <Caixa marcado={sel.has(p.id)} onChange={(v) => trocar(p.id, v)} />}</td>
                 <td className="whitespace-nowrap px-2 py-1 font-mono text-[15px] font-semibold">{p.codigo}</td>
                 <td className="min-w-[140px] px-1 py-1"><CampoCelula valor={p.material} disabled={!pode} lista="prod-materiais" placeholder="Ex.: Aço carbono" onConfirmar={(v) => salvar(p, { material: v })} /></td>
-                {setor !== 'usinagem' && <td className="px-1 py-1"><CampoCelula valor={p.espessura} disabled={!pode} placeholder='3 mm, 3/16"' onConfirmar={(v) => salvar(p, { espessura: v })} /></td>}
+                {setor !== 'usinagem' && <td className="px-1 py-1"><CampoCelula valor={p.espessura} disabled={!pode} lista={setor === 'laser_tubo' ? 'prod-perfis' : undefined} placeholder={info.exemploMedida} onConfirmar={(v) => salvar(p, { espessura: v })} /></td>}
                 <td className="px-1 py-1 text-right"><CampoCelula valor={fmtQtd(p.quantidade)} disabled={!pode} onConfirmar={(v) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); if (n > 0) salvar(p, { quantidade: n }); }} /></td>
                 <td className="px-2 py-1">
                   <div className="flex items-center gap-1.5">
@@ -280,6 +287,7 @@ function TabelaPecas({ pecas, setor, editar, sel, trocar, todos, setTodos, agir 
           })])}
         </tbody>
       </table>
+      <datalist id="prod-perfis">{PERFIS_TUBO.map((m) => <option key={m} value={`${m} `} />)}</datalist>
       <datalist id="prod-materiais">{['Aço carbono', 'Inox 304', 'Inox 316', 'Alumínio', 'Galvanizado'].map((m) => <option key={m} value={m} />)}</datalist>
     </div>
   );
@@ -314,6 +322,7 @@ function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar
   const info = infoSetor(setor);
   const [material, setMaterial] = useState('');
   const [espessura, setEspessura] = useState('');
+  const exigeMedida = setor !== 'usinagem';
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [nomePasta, setNomePasta] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -338,8 +347,9 @@ function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar
             <input list="prod-materiais-pasta" value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Ex.: Aço carbono"
               className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-marinho-500" />
           </label>
-          <label className="block text-sm"><span className="mb-1 block font-medium">Espessura *</span>
-            <input value={espessura} onChange={(e) => setEspessura(e.target.value)} placeholder='Ex.: 1/2"'
+          <label className="block text-sm"><span className="mb-1 block font-medium">{info.medida}{exigeMedida ? ' *' : ''}</span>
+            <datalist id="prod-perfis-pasta">{PERFIS_TUBO.map((m) => <option key={m} value={`${m} `} />)}</datalist>
+            <input value={espessura} onChange={(e) => setEspessura(e.target.value)} placeholder={`Ex.: ${info.exemploMedida}`} list={setor === 'laser_tubo' ? 'prod-perfis-pasta' : undefined}
               className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-marinho-500" />
           </label>
         </div>
@@ -375,7 +385,7 @@ function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar
         )}
         <p className="text-xs text-suave">Padrão do nome: 26-04-022-0A-07-007-01-01 (pedido, modelagem e, no fim, a quantidade). Arquivo fora do padrão entra com quantidade 1 e o nome inteiro como código.</p>
         <div className="flex justify-end gap-2"><Botao variante="secundario" onClick={fechar}>Cancelar</Botao>
-        <Botao onClick={confirmar} disabled={salvando || !validas.length || !material.trim() || !espessura.trim()}>
+        <Botao onClick={confirmar} disabled={salvando || !validas.length || !material.trim() || (exigeMedida && !espessura.trim())}>
           <FolderOpen size={14} /> Adicionar {validas.length} peça(s)
         </Botao></div>
       </div>

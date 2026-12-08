@@ -486,6 +486,12 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - **Apagar lote**: lote ainda não enviado pode ser apagado com as peças dele (exclusão lógica), desde que nenhuma peça tenha sido terceirizada.
    - Na Engenharia as peças de cada setor aparecem em grupos de **material e espessura** (espessura da menor para a maior, entendendo polegada e mm); na fila do operador os grupos seguem a mesma ordem. Migration `20261208000101_producao_lote_prazo.sql`.
 
+156. **Fila por material e projeto, tubo com especificação, apagar lote e ícones (08/12/2026)** (pedidos do Gabriel: "as peças tem que ficar separado por projeto/lote/cliente tbm além do material e espessura, não precisa ter essa coluna de projeto/lote/cliente para cada peça" e escolha "Material, depois projeto/lote"; "Quando for laser de tubo tem que colocar a especificação do tubo, tipo: Tubo redondo 1.1/2" x 2,00 - Viga "U" 4" - Cantoneira 2" x 1/4""; "Tem que ter um jeito de apagar o lote ainda quando for rascunho"; ícones Laser D, Dobra C, Usinagem C). Regras:
+   - Fila do operador: bloco de material e espessura (ou perfil) e, dentro dele, as peças separadas por projeto, lote e cliente, com o prazo do lote. As colunas Projeto, Material, Espessura e Prazo saem da linha (ficam nos títulos). Agrupando por projeto, a ordem se inverte.
+   - Laser tubo: o campo de espessura vira **Tubo / perfil** (texto livre com sugestões: tubo redondo, quadrado, retangular, viga U/I/W, cantoneira, barra chata, metalon); grupos em ordem alfabética.
+   - Lote aberto ganha lixeira no próprio quadro do lote, além do botão "Apagar lote".
+   - Ícones próprios no menu: Laser (bico e feixe na chapa), Dobra (punção e chapa dobrada), Usinagem (torno). Sem migration.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:
