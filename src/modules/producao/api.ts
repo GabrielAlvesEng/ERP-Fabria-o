@@ -18,7 +18,20 @@ export interface Peca {
   arquivo_caminho: string | null; arquivo_nome: string; revisao: number; status: StatusPeca; destino: 'interno' | 'terceiro';
   revisado: boolean; devolvida_motivo: string; requisicao_id: string | null; compras_status: string | null;
   liberada_em: string | null; concluida_em: string | null; criado_em: string;
+  lote_id: string | null; lote_nome: string; lote_numero: number | null;
 }
+
+// Lotes (decisão 152): a Engenharia junta as peças do projeto num lote e envia o lote inteiro para a produção.
+export interface Lote { id: string; projeto_id: string; numero: number; nome: string; status: 'aberto' | 'enviado'; observacoes: string; enviado_em: string | null; criado_em: string }
+export async function listarLotes(projeto: string): Promise<Lote[]> {
+  return (ok(await supabase.from('prod_lotes').select('id, projeto_id, numero, nome, status, observacoes, enviado_em, criado_em')
+    .eq('projeto_id', projeto).is('excluido_em', null).order('numero')) as Lote[]) ?? [];
+}
+export const useLotesProjeto = (projeto: string) => useQuery({ queryKey: ['producao', 'lotes', projeto], queryFn: () => listarLotes(projeto) });
+export const criarLote = async (projeto: string, nome?: string) => ok(await supabase.rpc('prod_criar_lote', { p_projeto: projeto, p_nome: nome ?? null })) as string;
+export const renomearLote = async (lote: string, nome: string) => { ok(await supabase.rpc('prod_renomear_lote', { p_lote: lote, p_nome: nome })); };
+export const excluirLote = async (lote: string) => { ok(await supabase.rpc('prod_excluir_lote', { p_lote: lote })); };
+export const enviarLote = async (lote: string) => ok(await supabase.rpc('prod_enviar_lote', { p_lote: lote })) as number;
 export type DadosPeca = Partial<Pick<Peca, 'codigo' | 'descricao' | 'material' | 'espessura' | 'forma' | 'quantidade' | 'prioridade' | 'necessario_em' | 'observacoes'>>;
 
 const normalizar = (r: Peca): Peca => ({ ...r, quantidade: Number(r.quantidade), feito: Number(r.feito) });
@@ -30,8 +43,8 @@ export async function listarPecas(setor: Setor | null, projeto: string | null): 
 export const usePecasSetor = (setor: Setor) => useQuery({ queryKey: ['producao', 'setor', setor], queryFn: () => listarPecas(setor, null), refetchInterval: 60_000 });
 export const usePecasProjeto = (projeto: string) => useQuery({ queryKey: ['producao', 'projeto', projeto], queryFn: () => listarPecas(null, projeto) });
 
-export async function criarPeca(projeto: string, setor: Setor, dados: DadosPeca): Promise<string> {
-  const r = ok(await supabase.from('prod_pecas').insert({ projeto_id: projeto, setor, ...dados }).select('id').single()) as { id: string };
+export async function criarPeca(projeto: string, lote: string, setor: Setor, dados: DadosPeca): Promise<string> {
+  const r = ok(await supabase.from('prod_pecas').insert({ projeto_id: projeto, lote_id: lote, setor, ...dados }).select('id').single()) as { id: string };
   return r.id;
 }
 export const editarPeca = async (id: string, dados: DadosPeca) => { ok(await supabase.from('prod_pecas').update(dados).eq('id', id)); };
@@ -40,7 +53,8 @@ export const excluirPeca = async (id: string) => { ok(await supabase.from('prod_
 // Tipo enviado ao Storage pela extensão (o navegador costuma mandar DXF/IGES sem tipo ou com um tipo qualquer).
 function tipoDoArquivo(nome: string): string {
   const ext = nome.slice(nome.lastIndexOf('.') + 1).toLowerCase();
-  return ext === 'pdf' ? 'application/pdf' : ext === 'dxf' ? 'application/dxf' : ext === 'igs' || ext === 'iges' ? 'model/iges' : 'application/octet-stream';
+  return ext === 'pdf' ? 'application/pdf' : ext === 'dxf' ? 'application/dxf' : ext === 'igs' || ext === 'iges' ? 'model/iges'
+    : ext === 'stp' || ext === 'step' ? 'model/step' : 'application/octet-stream';
 }
 
 // Arquivo da peça: bucket 'engenharia', pasta producao/<id da peça>/.

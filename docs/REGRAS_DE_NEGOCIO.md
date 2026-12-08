@@ -470,6 +470,12 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - O ERP não escolhe mais ISS retido nem alíquota ao faturar, nem no cadastro do cliente. A NF solicitada fica com o valor cheio; ISS, retenções e líquido vêm da NF anexada (leitura do PDF). Colunas de ISS do cliente ficam no banco sem uso.
    - Dados bancários corrigidos para "BANCO SICREDI - AG 0718 - C/C 13019-5".
 
+152. **Lotes nas peças de produção e laser tubo (08/12/2026)** (pedido do Gabriel: "criar um lote primeiro, por exemplo 'lote 1', nele eu adiciono as peças de laser chapa - laser tubo - dobra - usinagem, fecha o pacote do lote 1 e envia para produção"; "Separar laser chapa de laser tubo"; "Não precisa de deixar para adicionar 'peça sem arquivo'"). Muda a decisão 149 assim:
+   - As peças do projeto ficam em **lotes** (Lote 1, Lote 2…, nome editável). Peça nova só entra em lote **aberto**.
+   - **Fechar e enviar** manda o lote inteiro para a produção: todas as peças internas precisam de arquivo. Depois de enviado, o lote não recebe peças novas (cria-se outro lote); ainda dá para trocar arquivo (vira "Revisado"), terceirizar e liberar de novo uma peça devolvida. O botão "Liberar" por peça e "Peça sem arquivo" saíram.
+   - Quatro listas independentes por lote: **Laser chapa** (DXF/IGES), **Laser tubo** (DXF/IGES/STEP), Dobra e Usinagem (PDF). Laser tubo usa a permissão do Laser; a página Laser tem as abas Chapa e Tubo. A coluna Chapa/tubo saiu (o setor já diz).
+   - O operador vê o lote junto do projeto e pode agrupar por projeto e lote. Migration `20261208000099_producao_lotes.sql`.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

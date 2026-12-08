@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, lerNomePeca, pecaFeita, progresso, situacao } from './regras';
+import { agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, lerNomePeca, moduloDoSetor, podeEnviarLote, pecaFeita, progresso, situacao } from './regras';
 import { crc32 } from '@/shared/lib/zip';
 
 const base = { status: 'liberada' as const, destino: 'interno' as const, quantidade: 10, feito: 0, compras_status: null };
@@ -11,6 +11,14 @@ describe('peças de produção', () => {
     expect(arquivoAceito('laser', 'P-01.pdf')).toBe(false);
     expect(arquivoAceito('dobra', 'P-01.pdf')).toBe(true);
     expect(arquivoAceito('usinagem', 'eixo.dxf')).toBe(false);
+  });
+  it('lote só sai com todas as peças internas com arquivo', () => {
+    expect(podeEnviarLote([]).ok).toBe(false);
+    expect(podeEnviarLote([{ destino: 'interno', arquivo_caminho: null }]).motivo).toBe('1 peça(s) sem arquivo.');
+    expect(podeEnviarLote([{ destino: 'interno', arquivo_caminho: 'a' }, { destino: 'terceiro', arquivo_caminho: null }]).ok).toBe(true);
+    expect(arquivoAceito('laser_tubo', 'T-01.step')).toBe(true);
+    expect(arquivoAceito('laser', 'T-01.step')).toBe(false);
+    expect(moduloDoSetor('laser_tubo')).toBe('laser');
   });
   it('lê pedido, código e quantidade do nome do arquivo', () => {
     expect(lerNomePeca('26-04-022-0A-07-007-01-01.dxf')).toEqual({ codigo: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 1 });

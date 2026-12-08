@@ -1,16 +1,29 @@
-// Regras puras das peças de produção (decisão 149): Laser, Dobra e Usinagem, independentes entre si.
+// Regras puras das peças de produção (decisões 149 e 152): Laser chapa, Laser tubo, Dobra e Usinagem, independentes
+// entre si, organizadas em lotes por projeto.
 
-export type Setor = 'laser' | 'dobra' | 'usinagem';
+export type Setor = 'laser' | 'laser_tubo' | 'dobra' | 'usinagem';
 export type StatusPeca = 'rascunho' | 'liberada' | 'concluida' | 'devolvida';
 
 export const SETORES: { id: Setor; rotulo: string; arquivo: string; aceita: string; feito: string; feitos: string }[] = [
-  { id: 'laser', rotulo: 'Laser', arquivo: 'DXF ou IGES', aceita: '.dxf,.igs,.iges,.DXF,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
+  { id: 'laser', rotulo: 'Laser chapa', arquivo: 'DXF ou IGES', aceita: '.dxf,.igs,.iges,.DXF,.IGS,.IGES', feito: 'Cortado', feitos: 'Cortados' },
+  { id: 'laser_tubo', rotulo: 'Laser tubo', arquivo: 'DXF, IGES ou STEP', aceita: '.dxf,.igs,.iges,.stp,.step,.DXF,.IGS,.IGES,.STP,.STEP', feito: 'Cortado', feitos: 'Cortados' },
   { id: 'dobra', rotulo: 'Dobra', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Dobrado', feitos: 'Dobrados' },
   { id: 'usinagem', rotulo: 'Usinagem', arquivo: 'PDF', aceita: '.pdf,application/pdf', feito: 'Usinado', feitos: 'Usinados' },
 ];
 export const infoSetor = (s: Setor) => SETORES.find((x) => x.id === s)!;
 
-export const EXTENSOES: Record<Setor, string[]> = { laser: ['dxf', 'igs', 'iges'], dobra: ['pdf'], usinagem: ['pdf'] };
+export const EXTENSOES: Record<Setor, string[]> = { laser: ['dxf', 'igs', 'iges'], laser_tubo: ['dxf', 'igs', 'iges', 'stp', 'step'], dobra: ['pdf'], usinagem: ['pdf'] };
+
+// Permissão (módulo) de cada setor: o laser tubo usa a do laser (mesma página, aba Tubo).
+export const moduloDoSetor = (s: Setor) => (s === 'laser_tubo' ? 'laser' : s);
+
+// Lote enviado não recebe peças novas; aberto recebe e pode ser enviado se todas as peças internas tiverem arquivo.
+export function podeEnviarLote(pecas: { destino: string; arquivo_caminho: string | null }[]): { ok: boolean; motivo: string } {
+  if (!pecas.length) return { ok: false, motivo: 'O lote está vazio.' };
+  const sem = pecas.filter((p) => p.destino === 'interno' && !p.arquivo_caminho).length;
+  if (sem) return { ok: false, motivo: `${sem} peça(s) sem arquivo.` };
+  return { ok: true, motivo: '' };
+}
 
 export function extensao(nome: string): string {
   const i = nome.lastIndexOf('.');
@@ -79,17 +92,20 @@ export const fmtQtd = (n: number) => Number(n).toLocaleString('pt-BR', { maximum
 
 // Agrupamentos da fila do operador.
 export type Agrupar = 'material' | 'espessura' | 'projeto';
-export function agrupar<P extends { material: string; espessura: string; projeto_codigo: string; projeto_titulo: string; forma: string }>(
+export function agrupar<P extends { material: string; espessura: string; projeto_codigo: string; projeto_titulo: string; forma: string; lote_nome?: string; lote_numero?: number | null }>(
   pecas: P[], modo: Agrupar,
 ): { chave: string; titulo: string; pecas: P[] }[] {
   const grupos = new Map<string, { chave: string; titulo: string; pecas: P[] }>();
   for (const p of pecas) {
     let k: string; let t: string;
-    if (modo === 'projeto') { k = p.projeto_codigo; t = `${p.projeto_codigo} · ${p.projeto_titulo}`; }
+    if (modo === 'projeto') {
+      k = `${p.projeto_codigo}|${String(p.lote_numero ?? 0).padStart(4, '0')}`;
+      t = [p.projeto_codigo, p.lote_nome, p.projeto_titulo].filter(Boolean).join(' · ');
+    }
     else if (modo === 'espessura') { k = chave(p.espessura) || '~'; t = p.espessura ? `Espessura ${p.espessura}` : 'Sem espessura'; }
     else {
-      const partes = [p.material || 'Sem material', p.espessura, p.forma ? (p.forma === 'chapa' ? 'Chapa' : p.forma === 'tubo' ? 'Tubo' : p.forma) : ''].filter(Boolean);
-      k = chave(`${p.material}|${p.espessura}|${p.forma}`) || '~'; t = partes.join(' · ');
+      const partes = [p.material || 'Sem material', p.espessura].filter(Boolean);
+      k = chave(`${p.material}|${p.espessura}`) || '~'; t = partes.join(' · ');
     }
     if (!grupos.has(k)) grupos.set(k, { chave: k, titulo: t, pecas: [] });
     grupos.get(k)!.pecas.push(p);

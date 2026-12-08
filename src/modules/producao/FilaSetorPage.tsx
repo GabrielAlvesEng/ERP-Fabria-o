@@ -5,21 +5,24 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, Cartao, Cabecalho, Entrada, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, apontarPeca, baixarZip, devolverPeca, reabrirPeca, usePecasSetor, type Peca } from './api';
-import { agrupar, fmtQtd, infoSetor, situacao, type Agrupar, type Setor } from './regras';
+import { agrupar, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
+import { NavLink } from 'react-router-dom';
 
 // Páginas Laser, Dobra e Usinagem (decisão 149): a fila de cada operador, independente das outras.
-const AGRUPAR_PADRAO: Record<Setor, Agrupar> = { laser: 'material', dobra: 'espessura', usinagem: 'projeto' };
+const AGRUPAR_PADRAO: Record<Setor, Agrupar> = { laser: 'material', laser_tubo: 'material', dobra: 'espessura', usinagem: 'projeto' };
 const OPCOES_AGRUPAR: Record<Setor, [Agrupar, string][]> = {
-  laser: [['material', 'Material e espessura'], ['projeto', 'Projeto']],
-  dobra: [['espessura', 'Espessura'], ['projeto', 'Projeto']],
-  usinagem: [['projeto', 'Projeto'], ['material', 'Material']],
+  laser: [['material', 'Material e espessura'], ['projeto', 'Projeto e lote']],
+  laser_tubo: [['material', 'Material e espessura'], ['projeto', 'Projeto e lote']],
+  dobra: [['espessura', 'Espessura'], ['projeto', 'Projeto e lote']],
+  usinagem: [['projeto', 'Projeto e lote'], ['material', 'Material']],
 };
 type Aba = 'pendentes' | 'feitos' | 'terceiros';
 
 export function FilaSetorPage({ setor }: { setor: Setor }) {
   const info = infoSetor(setor);
   const { pode } = useAuth();
-  const operar = pode(setor, 'editar');
+  const operar = pode(moduloDoSetor(setor), 'editar');
+  const ehLaser = setor === 'laser' || setor === 'laser_tubo';
   const qc = useQueryClient();
   const { data: pecas = [], isLoading, error } = usePecasSetor(setor);
   const [aba, setAba] = useState<Aba>('pendentes');
@@ -52,7 +55,14 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
 
   return (
     <div className="space-y-4">
-      <Cabecalho titulo={info.rotulo} subtitulo={`Peças liberadas pela Engenharia para ${info.rotulo.toLowerCase()}. Baixe o ${info.arquivo}, faça a peça e marque "${info.feito}".`} />
+      <Cabecalho titulo={ehLaser ? 'Laser' : info.rotulo} subtitulo={`Peças dos lotes enviados pela Engenharia para ${info.rotulo.toLowerCase()}. Baixe o ${info.arquivo}, faça a peça e marque "${info.feito}".`} />
+      {ehLaser && (
+        <div><div className="inline-flex gap-1 rounded-lg bg-pagina p-1 ring-1 ring-borda">
+          {[['/laser', 'Chapa'], ['/laser/tubo', 'Tubo']].map(([to, r]) => (
+            <NavLink key={to} to={to} end className={({ isActive }) => `rounded-md px-4 py-1.5 text-sm ${isActive ? 'bg-superficie font-semibold shadow-sm' : 'text-suave hover:text-texto'}`}>{r}</NavLink>
+          ))}
+        </div></div>
+      )}
       {error && <Aviso>{mensagemErro(error)}</Aviso>}
       {erro && <Aviso>{erro}</Aviso>}
 
@@ -106,7 +116,6 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                     <th className="px-2 py-2 font-medium">Projeto</th><th className="px-2 py-2 font-medium">Peça</th>
                     <th className="px-2 py-2 font-medium">Material</th>
                     {setor !== 'usinagem' && <th className="px-2 py-2 font-medium">Espessura</th>}
-                    {setor === 'laser' && <th className="px-2 py-2 font-medium">Chapa/tubo</th>}
                     <th className="px-2 py-2 text-right font-medium">Qtd</th><th className="px-2 py-2 font-medium">Prazo</th>
                     <th className="px-2 py-2 font-medium">Arquivo</th><th className="px-2 py-2" />
                   </tr>
@@ -115,7 +124,7 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                   {g.pecas.map((p) => (
                     <tr key={p.id} className="hover:bg-pagina">
                       <td className="px-4 py-2">{operar && <Caixa marcado={sel.has(p.id)} onChange={(v) => marcar(p.id, v)} />}</td>
-                      <td className="px-2 py-2"><div className="font-mono text-xs">{p.projeto_codigo}</div><div className="max-w-[180px] truncate text-xs text-suave" title={p.projeto_titulo}>{p.cliente || p.projeto_titulo}</div></td>
+                      <td className="px-2 py-2"><div className="font-mono text-xs">{p.projeto_codigo}{p.lote_nome && <span className="ml-1 font-sans text-suave">· {p.lote_nome}</span>}</div><div className="max-w-[180px] truncate text-xs text-suave" title={p.projeto_titulo}>{p.cliente || p.projeto_titulo}</div></td>
                       <td className="px-2 py-2">
                         <div className="flex flex-wrap items-center gap-1.5 font-medium">{p.codigo}
                           {p.prioridade === 'urgente' && <Selo cor="vermelho">Urgente</Selo>}
@@ -125,12 +134,11 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                       </td>
                       <td className="px-2 py-2">{p.material || '—'}</td>
                       {setor !== 'usinagem' && <td className="px-2 py-2">{p.espessura || '—'}</td>}
-                      {setor === 'laser' && <td className="px-2 py-2">{p.forma === 'chapa' ? 'Chapa' : p.forma === 'tubo' ? 'Tubo' : '—'}</td>}
                       <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{p.feito > 0 ? <><span className="text-suave">{fmtQtd(p.feito)}/</span>{fmtQtd(p.quantidade)}</> : fmtQtd(p.quantidade)}</td>
                       <td className={`whitespace-nowrap px-2 py-2 ${p.necessario_em && p.necessario_em < hoje ? 'font-medium text-red-600' : ''}`}>{dataBR(p.necessario_em)}</td>
                       <td className="px-2 py-2">
-                        <button onClick={() => agir(() => abrirArquivo(p, setor === 'laser'))} className="inline-flex max-w-[170px] items-center gap-1 text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
-                          {setor === 'laser' ? <Download size={14} className="shrink-0" /> : <FileText size={14} className="shrink-0" />}<span className="truncate">{p.arquivo_nome || 'arquivo'}</span>
+                        <button onClick={() => agir(() => abrirArquivo(p, ehLaser))} className="inline-flex max-w-[170px] items-center gap-1 text-roxo-600 hover:underline dark:text-roxo-100" title={p.arquivo_nome}>
+                          {ehLaser ? <Download size={14} className="shrink-0" /> : <FileText size={14} className="shrink-0" />}<span className="truncate">{p.arquivo_nome || 'arquivo'}</span>
                         </button>
                       </td>
                       <td className="whitespace-nowrap px-2 py-2 text-right">

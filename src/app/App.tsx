@@ -160,6 +160,7 @@ export function App() {
             <Route path="fornecedores" element={<FornecedoresPagamentoPage />} />
           </Route>
           <Route path="/laser" element={<FilaSetorPage key="laser" setor="laser" />} />
+          <Route path="/laser/tubo" element={<FilaSetorPage key="laser_tubo" setor="laser_tubo" />} />
           <Route path="/dobra" element={<FilaSetorPage key="dobra" setor="dobra" />} />
           <Route path="/usinagem" element={<FilaSetorPage key="usinagem" setor="usinagem" />} />
           <Route path="/munck" element={<MunckLayout />}>

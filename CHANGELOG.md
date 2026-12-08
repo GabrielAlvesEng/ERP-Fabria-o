@@ -317,3 +317,4 @@
 - Planejamento do alerta de envio da NF ao cliente e do material comprado pelo cliente na seção 9 de `docs/PLANEJAMENTO_FINANCEIRO_RECEBER.md`, aguardando aprovação.
 
 - Correção: o bucket `engenharia` só aceitava imagens, e o envio de DXF dava "mime type application/octet-stream is not supported". Migration `20261208000098_engenharia_bucket_arquivos.sql` (aplicada) libera PDF, DXF e IGES e sobe o limite para 50 MB; o envio passa o tipo pela extensão.
+- **Decisão 152:** lotes nas Peças de produção (criar lote, adicionar peças dos quatro setores, fechar e enviar), Laser tubo separado do Laser chapa (aba Tubo na página Laser, aceita STEP), sem "peça sem arquivo". Migration `20261208000099_producao_lotes.sql`.

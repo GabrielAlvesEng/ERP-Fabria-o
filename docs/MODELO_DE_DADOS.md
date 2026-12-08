@@ -272,3 +272,8 @@ Fonte de verdade: `supabase/migrations/`. Este resumo acompanha as migrations.
 ## Munck (`20261208000097_munck.sql`, decisão 150)
 - `munck_valores` (valor da hora por cliente), `munck_agendamentos` (data, horário, cliente, local, operador, veículo, `compromisso_id` → Agenda, cancelamento), `munck_apontamentos` (id gerado no celular, data, horários, intervalo, horas, descrição, responsável do cliente, assinatura PNG em base64, assinado_em, pacote_id, correção/cancelamento com motivo), `munck_pacotes` (cliente, horas, valor da hora, acréscimos, total, `receber_id` → fin_receber).
 - Funções: `munck_inicio`, `munck_agendar`, `munck_cancelar_agendamento`, `munck_registrar_apontamento` (idempotente), `munck_corrigir_apontamento`, `munck_cancelar_apontamento`, `munck_definir_valor`, `munck_pode_fechar` (só permissão individual munck.aprovar), `munck_fechar_pacote` (cria à receber avulso), `munck_pacotes_listar`, `num_br`.
+
+## Lotes de produção (`20261208000099_producao_lotes.sql`, decisão 152)
+- `prod_lotes`: projeto_id, numero (sequência por projeto), nome, status aberto/enviado, observacoes, enviado_em/por, exclusão lógica. Leitura por engenharia ou setores; grava só por função.
+- `prod_pecas.lote_id` (obrigatório em peça nova, lote aberto, não muda); setor ganha `laser_tubo` (permissão do laser via `prod_modulo`).
+- Funções: `prod_criar_lote`, `prod_renomear_lote`, `prod_excluir_lote` (aberto e vazio), `prod_enviar_lote` (exige arquivo em todas as peças internas e libera todas). `prod_liberar` passa a valer só para peça devolvida. `prod_pecas_listar` traz lote_id, lote_nome, lote_numero.
