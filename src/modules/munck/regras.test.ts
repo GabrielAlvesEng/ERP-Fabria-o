@@ -16,13 +16,13 @@ describe('munck', () => {
   });
   it('agrupa apontamentos abertos por cliente', () => {
     const g = abertosPorCliente([
-      { id: '1', empresa_id: 'g', cliente_nome: 'Gelita', horas: 8, data: '2026-12-10', status: 'aberto' },
-      { id: '2', empresa_id: 'g', cliente_nome: 'Gelita', horas: 4, data: '2026-12-09', status: 'aberto' },
-      { id: '3', empresa_id: 'g', cliente_nome: 'Gelita', horas: 6, data: '2026-12-12', status: 'fechado' },
-      { id: '4', empresa_id: null, cliente_nome: 'Avulso ', horas: 2, data: '2026-12-12', status: 'aberto' },
+      { id: '1', munck_cliente_id: 'g', cliente_nome: 'Gelita', horas: 8, data: '2026-12-10', status: 'aberto' },
+      { id: '2', munck_cliente_id: 'g', cliente_nome: 'Gelita', horas: 4, data: '2026-12-09', status: 'aberto' },
+      { id: '3', munck_cliente_id: 'g', cliente_nome: 'Gelita', horas: 6, data: '2026-12-12', status: 'fechado' },
+      { id: '4', munck_cliente_id: null, cliente_nome: 'Avulso ', horas: 2, data: '2026-12-12', status: 'aberto' },
     ]);
     expect(g).toHaveLength(2);
-    const gel = g.find((x) => x.empresa_id === 'g')!;
+    const gel = g.find((x) => x.cliente_id === 'g')!;
     expect(gel.horas).toBe(12);
     expect(gel.itens.map((i) => i.id)).toEqual(['2', '1']);
   });

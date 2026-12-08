@@ -8,23 +8,37 @@ export function Assinatura({ onChange }: { onChange: (png: string | null) => voi
   const ultimo = useRef<{ x: number; y: number } | null>(null);
   const [vazio, setVazio] = useState(true);
 
+  // Última assinatura em alta resolução: ao girar o celular a tela muda de largura e o canvas é refeito; a assinatura
+  // é desenhada de novo no tamanho novo (antes ela sumia).
+  const guardada = useRef<HTMLCanvasElement | null>(null);
+  const largura = useRef(0);
+
   // Ajusta o desenho à largura da tela do aparelho (nítido em telas de alta densidade).
   useEffect(() => {
     const c = ref.current!;
     const ajustar = () => {
       const r = c.getBoundingClientRect();
+      if (r.width === largura.current) return; // só a altura da barra do navegador mudou
+      largura.current = r.width;
       const d = window.devicePixelRatio || 1;
       c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
       const ctx = c.getContext('2d')!;
       ctx.setTransform(d, 0, 0, d, 0, 0);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, r.width, r.height);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#0f172a';
-      setVazio(true); onChange(null);
+      const g = guardada.current;
+      if (g) {
+        // Mantém a proporção e centraliza.
+        const e = Math.min(c.width / g.width, c.height / g.height);
+        const w = g.width * e, h = g.height * e;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g, (c.width - w) / 2, (c.height - h) / 2, w, h); ctx.restore();
+      }
     };
     ajustar();
-    window.addEventListener('resize', ajustar);
-    return () => window.removeEventListener('resize', ajustar);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const ro = new ResizeObserver(ajustar);
+    ro.observe(c);
+    window.addEventListener('orientationchange', ajustar);
+    return () => { ro.disconnect(); window.removeEventListener('orientationchange', ajustar); };
   }, []);
 
   const ponto = (e: React.PointerEvent) => { const r = ref.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -36,11 +50,15 @@ export function Assinatura({ onChange }: { onChange: (png: string | null) => voi
     const s = document.createElement('canvas');
     s.width = Math.round(r.width * escala); s.height = Math.round(r.height * escala);
     s.getContext('2d')!.drawImage(c, 0, 0, s.width, s.height);
+    const g = document.createElement('canvas');
+    g.width = c.width; g.height = c.height; g.getContext('2d')!.drawImage(c, 0, 0);
+    guardada.current = g;
     onChange(s.toDataURL('image/png'));
   };
   const limpar = () => {
     const c = ref.current!; const r = c.getBoundingClientRect(); const ctx = c.getContext('2d')!;
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, r.width, r.height);
+    guardada.current = null;
     setVazio(true); onChange(null);
   };
 

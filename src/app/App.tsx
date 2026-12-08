@@ -65,6 +65,8 @@ import { AgendaMunckPage } from '@/modules/munck/AgendaMunckPage';
 import { ApontarPage } from '@/modules/munck/ApontarPage';
 import { ApontamentosPage } from '@/modules/munck/ApontamentosPage';
 import { FechamentoPage } from '@/modules/munck/FechamentoPage';
+import { OrcamentosMunckPage } from '@/modules/munck/OrcamentosPage';
+import { ClientesMunckPage } from '@/modules/munck/ClientesMunckPage';
 
 export function App() {
   const { session, carregando } = useAuth();
@@ -167,6 +169,8 @@ export function App() {
             <Route index element={<AgendaMunckPage />} />
             <Route path="apontar" element={<ApontarPage />} />
             <Route path="apontamentos" element={<ApontamentosPage />} />
+            <Route path="orcamentos" element={<OrcamentosMunckPage />} />
+            <Route path="clientes" element={<ClientesMunckPage />} />
             <Route path="fechamento" element={<FechamentoPage />} />
           </Route>
           <Route path="/perfil" element={<PerfilPage />} />

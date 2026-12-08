@@ -23,15 +23,15 @@ export function lerHoras(t: string): number | null {
 
 export const fmtHoras = (n: number) => `${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}h`;
 
-export interface ApontamentoBase { id: string; empresa_id: string | null; cliente_nome: string; horas: number; data: string; status: string }
+export interface ApontamentoBase { id: string; munck_cliente_id: string | null; cliente_nome: string; horas: number; data: string; status: string }
 
-// Fechamento: apontamentos abertos agrupados por cliente (empresa ou nome digitado).
-export function abertosPorCliente<A extends ApontamentoBase>(lista: A[]): { chave: string; empresa_id: string | null; cliente: string; horas: number; itens: A[] }[] {
-  const g = new Map<string, { chave: string; empresa_id: string | null; cliente: string; horas: number; itens: A[] }>();
+// Fechamento: apontamentos abertos agrupados por cliente do munck (ou pelo nome digitado, quando fora do cadastro).
+export function abertosPorCliente<A extends ApontamentoBase>(lista: A[]): { chave: string; cliente_id: string | null; cliente: string; horas: number; itens: A[] }[] {
+  const g = new Map<string, { chave: string; cliente_id: string | null; cliente: string; horas: number; itens: A[] }>();
   for (const a of lista) {
     if (a.status !== 'aberto') continue;
-    const k = a.empresa_id ?? `nome:${a.cliente_nome.trim().toLowerCase()}`;
-    if (!g.has(k)) g.set(k, { chave: k, empresa_id: a.empresa_id, cliente: a.cliente_nome, horas: 0, itens: [] });
+    const k = a.munck_cliente_id ?? `nome:${a.cliente_nome.trim().toLowerCase()}`;
+    if (!g.has(k)) g.set(k, { chave: k, cliente_id: a.munck_cliente_id, cliente: a.cliente_nome, horas: 0, itens: [] });
     const x = g.get(k)!;
     x.itens.push(a); x.horas = Math.round((x.horas + Number(a.horas)) * 100) / 100;
   }

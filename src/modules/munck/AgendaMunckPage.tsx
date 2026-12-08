@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Clock, MapPin, Pencil, Plus, Truck, User, X 
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, hojeISO, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Cabecalho, Campo, CampoEscolha, Cartao, Entrada, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
-import { cancelarAgendamento, salvarAgendamento, useAgendamentos, useEmpresasMunck, useOperadores, useVeiculos, type Agendamento } from './api';
+import { cancelarAgendamento, salvarAgendamento, useAgendamentos, useClientesMunck, useOperadores, useVeiculos, type Agendamento } from './api';
 import { diasDoMes } from './regras';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -122,23 +122,23 @@ function ItemAgenda({ a, operador, veiculo, podeEditar, onEditar, onCancelar }: 
 
 function AgendamentoModal({ inicial, onFechar }: { inicial: Partial<Agendamento>; onFechar: () => void }) {
   const qc = useQueryClient();
-  const { data: empresas = [] } = useEmpresasMunck();
+  const { data: clientes = [] } = useClientesMunck();
   const { data: operadores = [] } = useOperadores();
   const { data: veiculos = [] } = useVeiculos();
   const [f, setF] = useState({
-    cliente: inicial.cliente_nome ?? '', empresa_id: inicial.empresa_id ?? null as string | null, local: inicial.local ?? '', data: inicial.data ?? hojeISO(),
+    cliente: inicial.cliente_nome ?? '', cliente_id: inicial.munck_cliente_id ?? null as string | null, local: inicial.local ?? '', data: inicial.data ?? hojeISO(),
     hora: inicial.hora?.slice(0, 5) ?? '', operador_id: inicial.operador_id ?? '', veiculo_id: inicial.veiculo_id ?? '', descricao: inicial.descricao ?? '',
   });
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const escolherCliente = (nome: string) => {
-    const e = empresas.find((x) => x.nome.toLowerCase() === nome.trim().toLowerCase());
-    setF({ ...f, cliente: e?.nome ?? nome, empresa_id: e?.id ?? null });
+    const c = clientes.find((x) => x.nome.toLowerCase() === nome.trim().toLowerCase());
+    setF({ ...f, cliente: c?.nome ?? nome, cliente_id: c?.id ?? null });
   };
   const salvar = async () => {
     setErro(''); setSalvando(true);
     try {
-      await salvarAgendamento({ id: inicial.id ?? '', empresa_id: f.empresa_id ?? '', cliente_nome: f.cliente, local: f.local, data: f.data, hora: f.hora, operador_id: f.operador_id, veiculo_id: f.veiculo_id, descricao: f.descricao });
+      await salvarAgendamento({ id: inicial.id ?? '', munck_cliente_id: f.cliente_id ?? '', cliente_nome: f.cliente, local: f.local, data: f.data, hora: f.hora, operador_id: f.operador_id, veiculo_id: f.veiculo_id, descricao: f.descricao });
       await qc.invalidateQueries({ queryKey: ['munck'] }); await qc.invalidateQueries({ queryKey: ['agenda'] });
       onFechar();
     } catch (e) { setErro(mensagemErro(e)); } finally { setSalvando(false); }
@@ -146,8 +146,8 @@ function AgendamentoModal({ inicial, onFechar }: { inicial: Partial<Agendamento>
   return (
     <Modal aberto titulo={inicial.id ? 'Alterar agendamento' : 'Novo agendamento do munck'} onFechar={onFechar}>
       <div className="space-y-3">
-        <Campo rotulo="Cliente *"><CampoEscolha celula={false} valor={f.cliente} placeholder="Escolha da lista ou digite" opcoes={empresas.map((e) => ({ valor: e.nome }))} onConfirmar={escolherCliente} /></Campo>
-        {!f.empresa_id && f.cliente && <p className="-mt-2 text-xs text-amber-600">Cliente fora do cadastro de Empresas. Dá para agendar, mas para faturar é melhor cadastrar a empresa.</p>}
+        <Campo rotulo="Cliente *"><CampoEscolha celula={false} valor={f.cliente} placeholder="Escolha da lista ou digite" opcoes={clientes.filter((c) => c.ativo).map((c) => ({ valor: c.nome }))} onConfirmar={escolherCliente} /></Campo>
+        {!f.cliente_id && f.cliente && <p className="-mt-2 text-xs text-amber-600">Cliente fora do cadastro do munck (aba Clientes). Dá para agendar; no fechamento ele é ligado ao cadastro.</p>}
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Dia *"><Entrada type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Campo>
           <Campo rotulo="Hora (vazio = dia todo)"><Entrada type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></Campo>
@@ -155,7 +155,7 @@ function AgendamentoModal({ inicial, onFechar }: { inicial: Partial<Agendamento>
         <Campo rotulo="Local / endereço"><Entrada value={f.local} onChange={(e) => setF({ ...f, local: e.target.value })} placeholder="Onde vai ser o serviço" /></Campo>
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Operador"><Selecao value={f.operador_id} onChange={(e) => setF({ ...f, operador_id: e.target.value })}><option value="">—</option>{operadores.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</Selecao></Campo>
-          <Campo rotulo="Caminhão"><Selecao value={f.veiculo_id} onChange={(e) => setF({ ...f, veiculo_id: e.target.value })}><option value="">—</option>{veiculos.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}</Selecao></Campo>
+          <Campo rotulo="Caminhão munck"><Selecao value={f.veiculo_id} onChange={(e) => setF({ ...f, veiculo_id: e.target.value })}><option value="">—</option>{veiculos.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}</Selecao></Campo>
         </div>
         <Campo rotulo="O que vai ser feito"><AreaTexto value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
         {erro && <Aviso>{erro}</Aviso>}

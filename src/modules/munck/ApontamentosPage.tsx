@@ -4,7 +4,7 @@ import { Eye, Printer } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, mensagemErro } from '@/shared/lib/formato';
 import { Aviso, Botao, Cabecalho, Cartao, Entrada, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
-import { cancelarApontamento, corrigirApontamento, obterApontamento, useApontamentos, useOperadores, type Apontamento } from './api';
+import { cancelarApontamento, corrigirApontamento, obterApontamento, useApontamentos, useFotosApontamento, useOperadores, type Apontamento } from './api';
 import { fmtHoras, lerHoras } from './regras';
 
 const COR = { aberto: 'amarelo', fechado: 'verde', cancelado: 'cinza' } as const;
@@ -82,6 +82,7 @@ export function DetalheApontamento({ id, operador, onFechar }: { id: string; ope
           </dl>
           {a.descricao && <p className="rounded-lg bg-pagina p-2">{a.descricao}</p>}
           {a.assinatura && <img src={a.assinatura} alt="Assinatura" className="w-full rounded-lg border border-borda bg-white" />}
+          <FotosServico id={a.id} />
           {a.status === 'cancelado' && <Aviso>Cancelado: {a.cancelado_motivo}</Aviso>}
           {erro && <Aviso>{erro}</Aviso>}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-3">
@@ -98,6 +99,17 @@ export function DetalheApontamento({ id, operador, onFechar }: { id: string; ope
         </div>
       )}
     </Modal>
+  );
+}
+
+function FotosServico({ id }: { id: string }) {
+  const { data: fotos = [] } = useFotosApontamento(id);
+  if (!fotos.length) return null;
+  return (
+    <div>
+      <div className="mb-1 text-xs text-suave">Fotos do serviço</div>
+      <div className="grid grid-cols-3 gap-2">{fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt="Foto do serviço" className="h-24 w-full rounded-lg object-cover ring-1 ring-borda" /></a>)}</div>
+    </div>
   );
 }
 
