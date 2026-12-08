@@ -92,6 +92,8 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
     descricao, valor: valor || 0, vencimento: vencimento || null, prazoDias: prazo, dadosBancarios: banco,
   });
   const [feito, setFeito] = useState<string | null>(null);
+  // Mensagem congelada no momento de faturar: depois de salvar, o saldo do pedido é recarregado e o valor ao vivo vira zero.
+  const [msgFinal, setMsgFinal] = useState('');
   const { erro, setErro, salvando, executar } = useSalvar(onFechar);
   const [copiado, setCopiado] = useState(false);
 
@@ -99,16 +101,18 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
     if (!(valor > 0)) return setErro('Informe o valor a faturar.');
     if (!descricao.trim()) return setErro('Informe a descrição do serviço.');
     if (excede && motivo.trim().length < 5) return setErro('O valor passa do saldo a faturar. Informe o motivo (ex.: aditivo).');
+    const texto = mensagem;
     await executar(async () => {
       const id = await faturar(pedido.id, {
         tipo, valor, descricao: descricao.trim(), vencimento: vencimento || null, iss_retido: false,
-        iss_aliquota: null, mensagem: tipo === 'nfse' ? mensagem : '', motivo_excedente: excede ? motivo.trim() : '',
+        iss_aliquota: null, mensagem: tipo === 'nfse' ? texto : '', motivo_excedente: excede ? motivo.trim() : '',
       });
+      setMsgFinal(texto);
       setFeito(id);
     }, false);
   }
   async function copiar() {
-    try { await navigator.clipboard.writeText(mensagem); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { setErro('Não deu para copiar. Selecione o texto e copie.'); }
+    try { await navigator.clipboard.writeText(msgFinal || mensagem); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { setErro('Não deu para copiar. Selecione o texto e copie.'); }
   }
 
   if (feito) {
@@ -117,11 +121,11 @@ export function FaturarModal({ pedido, onFechar }: { pedido: Pedido; onFechar: (
         {tipo === 'nfse' ? (
           <div className="space-y-3">
             <p className="text-sm text-suave">A NF ficou como "Aguardando o escritório". Mande a mensagem no grupo e, quando o PDF voltar, use "Anexar NF" na nota.</p>
-            <pre className="whitespace-pre-wrap rounded-lg bg-pagina p-3 text-sm ring-1 ring-borda">{mensagem}</pre>
+            <pre className="whitespace-pre-wrap rounded-lg bg-pagina p-3 text-sm ring-1 ring-borda">{msgFinal}</pre>
             {erro && <Aviso>{erro}</Aviso>}
             <div className="flex flex-wrap justify-end gap-2">
               <Botao variante="secundario" onClick={onFechar}>Fechar</Botao>
-              <a href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noreferrer"
+              <a href={`https://wa.me/?text=${encodeURIComponent(msgFinal)}`} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-texto ring-1 ring-borda hover:bg-pagina"><MessageCircle size={15} /> Abrir no WhatsApp</a>
               <Botao onClick={copiar}>{copiado ? <><Check size={15} /> Copiada</> : <><Copy size={15} /> Copiar mensagem</>}</Botao>
             </div>
