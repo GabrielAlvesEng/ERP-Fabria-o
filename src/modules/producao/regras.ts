@@ -18,21 +18,32 @@ export function extensao(nome: string): string {
 }
 export const arquivoAceito = (setor: Setor, nome: string) => EXTENSOES[setor].includes(extensao(nome));
 
-// Código da peça a partir do nome do arquivo: "26-01-001 P-01.dxf" → "26-01-001 P-01".
+// Nome do arquivo sem a extensão: "26-01-001 P-01.dxf" → "26-01-001 P-01".
 export function codigoDoArquivo(nome: string): string {
   const i = nome.lastIndexOf('.');
   return (i > 0 ? nome.slice(0, i) : nome).trim();
+}
+
+// Padrão de nome da Engenharia: 26-04-022-0A-07-007-01-01.dxf
+//   26-04-022 = pedido (projeto) · 0A-07-007-01 = modelagem · 01 (último) = quantidade de peças.
+// O código da peça fica sem a quantidade (26-04-022-0A-07-007-01). Fora do padrão: nome inteiro e quantidade nula.
+export function lerNomePeca(nome: string): { codigo: string; pedido: string | null; quantidade: number | null } {
+  const base = codigoDoArquivo(nome).replace(/\s+/g, '');
+  const m = /^(\d{2}-\d{2}-\d{3})-((?:[0-9A-Za-z]+-)+)(\d{1,4})$/.exec(base);
+  if (!m || Number(m[3]) <= 0) return { codigo: codigoDoArquivo(nome), pedido: null, quantidade: null };
+  return { codigo: `${m[1]}-${m[2].slice(0, -1)}`, pedido: m[1], quantidade: Number(m[3]) };
 }
 
 const chave = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, ' ').trim();
 
 // Arquivos arrastados: os que têm o mesmo nome de uma peça (rascunho, devolvida ou na fila) trocam o arquivo dela;
 // os outros viram peças novas.
-export function casarArquivos<P extends { id: string; codigo: string }>(nomes: string[], pecas: P[]): { nome: string; peca: P | null; codigo: string }[] {
+export function casarArquivos<P extends { id: string; codigo: string }>(nomes: string[], pecas: P[]):
+  { nome: string; peca: P | null; codigo: string; pedido: string | null; quantidade: number | null }[] {
   const porCodigo = new Map(pecas.map((p) => [chave(p.codigo), p]));
   return nomes.map((nome) => {
-    const codigo = codigoDoArquivo(nome);
-    return { nome, codigo, peca: porCodigo.get(chave(codigo)) ?? null };
+    const { codigo, pedido, quantidade } = lerNomePeca(nome);
+    return { nome, codigo, pedido, quantidade, peca: porCodigo.get(chave(codigo)) ?? null };
   });
 }
 

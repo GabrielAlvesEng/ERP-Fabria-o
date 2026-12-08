@@ -459,6 +459,11 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - **Fechamento do pacote**: junta os apontamentos abertos de um cliente (ex.: 18 h × R$ 300), aceita acréscimos e cria um à receber avulso no Financeiro com o prazo do cliente. Só fecha quem tem a permissão individual "Munck: aprovar" (Gabriel, Pedro e Fabiano; o Fabiano recebe quando tiver login). Apontamento de pacote fechado não muda.
    - Correção e cancelamento de apontamento exigem motivo e ficam no histórico. Permissões novas: munck (ler, criar, editar, aprovar). Migration `20261208000097_munck.sql`.
 
+151. **Peças por pasta e padrão do nome do arquivo (08/12/2026)** (pedido do Gabriel: "faço uma pastinha separado por material e espessura, poderia anexar a pasta inteira... o sistema lê quantas peças tem e os códigos"; "Padrão de código é sempre 26-04-022-0A-07-007-01-01"). Complementa a decisão 149:
+   - Nome do arquivo: `26-04-022` = pedido, `0A-07-007-01` = modelagem, último número = **quantidade**. O código da peça fica sem a quantidade (`26-04-022-0A-07-007-01`); reenviar o arquivo com outra quantidade troca o arquivo e a quantidade da mesma peça.
+   - Arquivo de **outro pedido** (código diferente do projeto) é ignorado com aviso. Arquivo fora do padrão entra com o nome inteiro como código e quantidade 1.
+   - Botão **Adicionar pasta**: a Engenharia informa material, espessura e forma, seleciona a pasta do computador, confere a prévia (código, quantidade, nova ou troca) e confirma. Vale para os três setores.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:

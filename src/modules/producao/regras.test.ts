@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, pecaFeita, progresso, situacao } from './regras';
+import { agrupar, arquivoAceito, casarArquivos, codigoDoArquivo, lerNomePeca, pecaFeita, progresso, situacao } from './regras';
 import { crc32 } from '@/shared/lib/zip';
 
 const base = { status: 'liberada' as const, destino: 'interno' as const, quantidade: 10, feito: 0, compras_status: null };
@@ -11,6 +11,14 @@ describe('peças de produção', () => {
     expect(arquivoAceito('laser', 'P-01.pdf')).toBe(false);
     expect(arquivoAceito('dobra', 'P-01.pdf')).toBe(true);
     expect(arquivoAceito('usinagem', 'eixo.dxf')).toBe(false);
+  });
+  it('lê pedido, código e quantidade do nome do arquivo', () => {
+    expect(lerNomePeca('26-04-022-0A-07-007-01-01.dxf')).toEqual({ codigo: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 1 });
+    expect(lerNomePeca('26-04-022-0A-07-007-01-12.DXF')).toEqual({ codigo: '26-04-022-0A-07-007-01', pedido: '26-04-022', quantidade: 12 });
+    expect(lerNomePeca('flange.dxf')).toEqual({ codigo: 'flange', pedido: null, quantidade: null });
+    expect(lerNomePeca('26-04-022.dxf').quantidade).toBeNull();
+    const r = casarArquivos(['26-04-022-0A-07-007-01-04.dxf'], [{ id: 'a', codigo: '26-04-022-0A-07-007-01' }]);
+    expect(r[0].peca?.id).toBe('a'); expect(r[0].quantidade).toBe(4);
   });
   it('casa arquivo com peça pelo nome', () => {
     expect(codigoDoArquivo('26-01-001 P-01.dxf')).toBe('26-01-001 P-01');

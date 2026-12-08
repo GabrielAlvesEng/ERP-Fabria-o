@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, Factory, FileUp, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
+import { Download, Factory, FileUp, FolderOpen, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Caixa, CampoCelula, Cartao, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
@@ -21,6 +21,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
   const [ocupado, setOcupado] = useState(false);
   const [terceirizar, setTerceirizar] = useState(false);
   const [arrastando, setArrastando] = useState(false);
+  const [pasta, setPasta] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const info = infoSetor(setor);
   const doSetor = useMemo(() => pecas.filter((p) => p.setor === setor), [pecas, setor]);
@@ -30,19 +31,25 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
     try { await f(); if (msg) setAviso(msg); return true; } catch (e) { setErro(mensagemErro(e)); return false; } finally { setOcupado(false); await atualizar(); }
   };
 
-  const enviarVarios = (lista: File[]) => agir(async () => {
+  // Envia vários arquivos: o nome diz pedido, código e quantidade (lerNomePeca). Arquivo de outro pedido é ignorado.
+  // "extra" vem do "Adicionar pasta" (material, espessura e forma iguais para a pasta toda).
+  const enviarVarios = (lista: File[], extra: DadosPeca = {}) => agir(async () => {
     const aceitos = lista.filter((f) => arquivoAceito(setor, f.name));
     const recusados = lista.length - aceitos.length;
     if (!aceitos.length) throw new Error(`Esta lista aceita só ${info.arquivo}.`);
     const alvos = doSetor.filter((p) => p.destino === 'interno');
-    let novas = 0; let trocados = 0;
+    let novas = 0; let trocados = 0; let outroPedido = 0;
     for (const c of casarArquivos(aceitos.map((f) => f.name), alvos)) {
+      if (c.pedido && c.pedido !== projetoCodigo) { outroPedido++; continue; }
       const arquivo = aceitos.find((f) => f.name === c.nome)!;
-      const id = c.peca?.id ?? await criarPeca(projetoId, setor, { codigo: c.codigo });
+      const dados: DadosPeca = { ...extra, ...(c.quantidade ? { quantidade: c.quantidade } : {}) };
+      const id = c.peca?.id ?? await criarPeca(projetoId, setor, { codigo: c.codigo, ...dados });
+      if (c.peca && Object.keys(dados).length) await editarPeca(id, dados);
       await enviarArquivo(id, arquivo);
       if (c.peca) trocados++; else novas++;
     }
-    setAviso([novas && `${novas} peça(s) nova(s)`, trocados && `${trocados} arquivo(s) trocado(s)`, recusados && `${recusados} arquivo(s) ignorado(s) (só ${info.arquivo})`].filter(Boolean).join(', ') + '.');
+    setAviso([novas && `${novas} peça(s) nova(s)`, trocados && `${trocados} arquivo(s) trocado(s)`,
+      outroPedido && `${outroPedido} arquivo(s) de outro pedido ignorado(s)`, recusados && `${recusados} arquivo(s) ignorado(s) (só ${info.arquivo})`].filter(Boolean).join(', ') + '.');
   });
 
   const marcaveis = doSetor.filter((p) => p.destino === 'interno' && p.status !== 'concluida');
@@ -75,6 +82,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
           {editar && (
             <div className="flex flex-wrap gap-2">
               <Botao variante="secundario" tamanho="sm" onClick={() => agir(() => criarPeca(projetoId, setor, { codigo: `Peça ${doSetor.length + 1}` }))} disabled={ocupado}><Plus size={14} /> Peça sem arquivo</Botao>
+              <Botao variante="secundario" tamanho="sm" onClick={() => setPasta(true)} disabled={ocupado}><FolderOpen size={14} /> Adicionar pasta</Botao>
               <Botao variante="secundario" tamanho="sm" onClick={() => input.current?.click()} disabled={ocupado}><Upload size={14} /> Enviar {info.arquivo}</Botao>
               <Botao tamanho="sm" onClick={() => agir(async () => { const n = await liberarPecas(paraLiberar.map((p) => p.id)); setSel(new Set()); setAviso(`${n} peça(s) liberada(s) para ${info.rotulo.toLowerCase()}.`); })} disabled={ocupado || !paraLiberar.length}>
                 <Send size={14} /> Liberar para {info.rotulo.toLowerCase()}{paraLiberar.length ? ` (${paraLiberar.length})` : ''}
@@ -94,7 +102,7 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
           {isLoading ? <div className="p-4"><EsqueletoTabela /></div> : doSetor.length === 0 ? (
             <Vazio>
               <FileUp className="mx-auto mb-2 text-suave" size={28} />
-              {editar ? <>Arraste aqui os arquivos {info.arquivo} das peças de {info.rotulo.toLowerCase()} deste projeto.<br />Cada arquivo vira uma peça com o nome do arquivo; um arquivo com o mesmo nome de uma peça troca o dela.</> : 'Nenhuma peça.'}
+              {editar ? <>Arraste aqui os arquivos {info.arquivo} das peças de {info.rotulo.toLowerCase()} deste projeto.<br />Cada arquivo vira uma peça. No padrão 26-04-022-0A-07-007-01-01, o último número é a quantidade; um arquivo com o mesmo código de uma peça troca o dela.</> : 'Nenhuma peça.'}
             </Vazio>
           ) : (
             <TabelaPecas pecas={doSetor} setor={setor} editar={editar} sel={sel} trocar={trocar} todos={marcaveis}
@@ -104,6 +112,8 @@ export function PecasProducaoAba({ projetoId, projetoCodigo }: { projetoId: stri
         </div>
       </Cartao>
 
+      <PastaModal aberto={pasta} setor={setor} projetoCodigo={projetoCodigo} pecas={doSetor.filter((p) => p.destino === 'interno')} onFechar={() => setPasta(false)}
+        onConfirmar={async (arquivos, extra) => { setPasta(false); await enviarVarios(arquivos, extra); }} />
       <TerceirizarModal aberto={terceirizar} pecas={paraTerceiro} setor={setor} projetoCodigo={projetoCodigo} onFechar={() => setTerceirizar(false)}
         onConfirmar={(obs) => agir(async () => { const n = await terceirizarPecas(paraTerceiro.map((p) => p.id), obs); setSel(new Set()); setTerceirizar(false); setAviso(`${n} peça(s) enviadas para Compras orçar.`); })} />
     </div>
@@ -212,3 +222,88 @@ function TerceirizarModal({ aberto, pecas, setor, projetoCodigo, onFechar, onCon
     </Modal>
   );
 }
+
+// "Adicionar pasta": a Engenharia escolhe material e espessura e seleciona a pasta do computador.
+// O ERP lê os arquivos da pasta, mostra código e quantidade de cada peça e só grava ao confirmar.
+function PastaModal({ aberto, setor, projetoCodigo, pecas, onFechar, onConfirmar }: {
+  aberto: boolean; setor: Setor; projetoCodigo: string; pecas: Peca[];
+  onFechar: () => void; onConfirmar: (arquivos: File[], extra: DadosPeca) => Promise<void>;
+}) {
+  const info = infoSetor(setor);
+  const [material, setMaterial] = useState('');
+  const [espessura, setEspessura] = useState('');
+  const [forma, setForma] = useState<string>(setor === 'laser' ? 'chapa' : '');
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [nomePasta, setNomePasta] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const entrada = useRef<HTMLInputElement>(null);
+  const aceitos = arquivos.filter((f) => arquivoAceito(setor, f.name));
+  const linhas = casarArquivos(aceitos.map((f) => f.name), pecas).sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }));
+  const validas = linhas.filter((l) => !l.pedido || l.pedido === projetoCodigo);
+  const fechar = () => { setArquivos([]); setNomePasta(''); onFechar(); };
+  const confirmar = async () => {
+    setSalvando(true);
+    try {
+      const extra: DadosPeca = { material: material.trim(), espessura: espessura.trim(), forma: forma as Peca['forma'] };
+      await onConfirmar(aceitos, extra); setArquivos([]); setNomePasta('');
+    } finally { setSalvando(false); }
+  };
+  return (
+    <Modal aberto={aberto} titulo={`Adicionar pasta · ${info.rotulo}`} onFechar={fechar} largura="max-w-2xl">
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm"><span className="mb-1 block font-medium">Material *</span>
+            <datalist id="prod-materiais-pasta">{['Aço carbono', 'Inox 304', 'Inox 316', 'Alumínio', 'Galvanizado'].map((m) => <option key={m} value={m} />)}</datalist>
+            <input list="prod-materiais-pasta" value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Ex.: Aço carbono"
+              className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-marinho-500" />
+          </label>
+          <label className="block text-sm"><span className="mb-1 block font-medium">Espessura *</span>
+            <input value={espessura} onChange={(e) => setEspessura(e.target.value)} placeholder='Ex.: 1/2"'
+              className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-marinho-500" />
+          </label>
+          <label className="block text-sm"><span className="mb-1 block font-medium">Forma</span>
+            <Selecao value={forma} onChange={(e) => setForma(e.target.value)}>
+              <option value="">—</option><option value="chapa">Chapa</option><option value="tubo">Tubo</option><option value="perfil">Perfil</option><option value="barra">Barra</option>
+            </Selecao>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Botao variante="secundario" onClick={() => entrada.current?.click()}><FolderOpen size={14} /> {nomePasta ? 'Trocar pasta' : 'Selecionar pasta'}</Botao>
+          {nomePasta && <span className="text-sm text-suave">Pasta <b className="text-texto">{nomePasta}</b>: {aceitos.length} arquivo(s) {info.arquivo}{arquivos.length > aceitos.length ? `, ${arquivos.length - aceitos.length} outro(s) ignorado(s)` : ''}</span>}
+          <input ref={entrada} type="file" multiple className="sr-only"
+            {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+            onChange={(e) => {
+              const f = [...(e.target.files ?? [])]; e.target.value = '';
+              setArquivos(f); setNomePasta(f[0]?.webkitRelativePath.split('/')[0] ?? '');
+            }} />
+        </div>
+        {linhas.length > 0 && (
+          <div className="max-h-72 overflow-auto rounded-lg ring-1 ring-borda">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-superficie text-left text-xs text-suave"><tr><th className="px-3 py-2">Código da peça</th><th className="px-3 py-2 text-right">Qtd.</th><th className="px-3 py-2">Situação</th></tr></thead>
+              <tbody>
+                {linhas.map((l) => {
+                  const outro = l.pedido && l.pedido !== projetoCodigo;
+                  return (
+                    <tr key={l.nome} className="border-t border-borda">
+                      <td className="px-3 py-1.5 font-mono text-xs">{l.codigo}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{l.quantidade ?? <span className="text-suave">1</span>}</td>
+                      <td className="px-3 py-1.5">{outro ? <Selo cor="vermelho">Outro pedido ({l.pedido}), ignorado</Selo> : l.peca ? <Selo cor="amarelo">Troca o arquivo da peça</Selo> : <Selo cor="verde">Nova</Selo>}
+                        {!l.pedido && !outro && <span className="ml-1 text-xs text-suave">fora do padrão</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-suave">Padrão do nome: 26-04-022-0A-07-007-01-01 (pedido, modelagem e, no fim, a quantidade). Arquivo fora do padrão entra com quantidade 1 e o nome inteiro como código.</p>
+        <div className="flex justify-end gap-2"><Botao variante="secundario" onClick={fechar}>Cancelar</Botao>
+        <Botao onClick={confirmar} disabled={salvando || !validas.length || !material.trim() || !espessura.trim()}>
+          <FolderOpen size={14} /> Adicionar {validas.length} peça(s)
+        </Botao></div>
+      </div>
+    </Modal>
+  );
+}
+
