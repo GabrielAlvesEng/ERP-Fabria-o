@@ -152,8 +152,10 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
                       <td className="whitespace-nowrap px-2 py-2 text-right">
                         {operar && (
                           <div className="flex justify-end gap-1">
+                            {/* Parcial à esquerda; quando não cabe parcial, o espaço fica reservado para os botões alinharem. */}
+                            <Botao variante="secundario" tamanho="sm" disabled={ocupado || p.quantidade - p.feito <= 1} onClick={() => setParcial(p)}
+                              className={p.quantidade - p.feito > 1 ? '' : 'invisible'} aria-hidden={p.quantidade - p.feito <= 1}>Parcial</Botao>
                             <Botao tamanho="sm" disabled={ocupado} onClick={() => agir(() => apontarPeca(p.id, p.quantidade - p.feito))}><Check size={14} /> {info.feito}</Botao>
-                            {p.quantidade - p.feito > 1 && <Botao variante="secundario" tamanho="sm" disabled={ocupado} onClick={() => setParcial(p)}>Parcial</Botao>}
                             <Botao variante="fantasma" tamanho="sm" disabled={ocupado} onClick={() => setDevolver(p)} title="Não consigo fazer: devolver para a Engenharia"><Undo2 size={14} /></Botao>
                           </div>
                         )}

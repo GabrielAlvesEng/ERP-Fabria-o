@@ -325,3 +325,4 @@
 - Peças de produção: código da peça inteiro numa linha (Engenharia e filas), Peça antes de Projeto na fila, arquivo mostrado pelo tipo (DXF/IGES/PDF). O código deixa de ser editável na tela (vem do nome do arquivo).
 - Laser chapa aceita só DXF e Laser tubo só IGES (ajuste da decisão 152).
 - **Decisão 156:** fila do operador por material/espessura e, dentro, por projeto/lote/cliente (sem colunas repetidas); laser tubo com especificação do tubo/perfil; lixeira no lote aberto; ícones próprios de Laser, Dobra e Usinagem.
+- Fila do operador: botões alinhados, Parcial à esquerda do botão de feito (espaço reservado quando não há parcial).
