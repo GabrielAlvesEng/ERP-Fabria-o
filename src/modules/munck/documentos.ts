@@ -61,8 +61,12 @@ const ESTILO = `
   .aceite div { border-top: 1px solid #1e2235; text-align: center; padding-top: 4px; font-size: 10.5px; color: #444; }
   .fotos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .fotos img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; }
-  .carga { text-align: center; }
-  .carga svg { width: 78%; height: auto; }
+  .carga { border: 1px solid #dfe1ec; border-radius: 8px; padding: 8px 12px; }
+  .lc { display: grid; grid-template-columns: 64px 1fr 80px; align-items: center; gap: 10px; padding: 3px 0; }
+  .lc .a { font-weight: 700; color: #1b1f4b; text-align: right; }
+  .lc .barra { height: 12px; background: #f1effb; border-radius: 6px; overflow: hidden; }
+  .lc .barra i { display: block; height: 100%; background: linear-gradient(90deg, #5b32d6, #0f8a8a); border-radius: 6px; }
+  .lc .k { font-weight: 700; text-align: right; white-space: nowrap; }
   .nota { font-size: 10px; color: #666; margin-top: 4px; }
   .rodape { margin-top: 22px; padding-top: 8px; border-top: 1px solid #dfe1ec; color: #777; font-size: 9px; text-align: center; }
   .quebra { break-inside: avoid; }`;
@@ -103,55 +107,17 @@ const blocoEmpresa = (e: DadosEmpresaFabriaco) => [
 
 const rodape = (e: DadosEmpresaFabriaco) => `<div class="rodape">${esc(e.razao_social)} · CNPJ ${esc(e.cnpj)} · ${esc(e.endereco)} · ${esc(e.cep_cidade)} · ${esc(e.telefone)} · ${esc(e.site)}</div>`;
 
-// Tabela de carga desenhada como a placa do guindaste (pedido do Gabriel, 09/12): grade em metros, a lança levantada e um arco
-// por extensão, que desce até o ponto de carga máxima naquela distância (distância e kg embaixo de cada ponto).
-function graficoCarga(t: { alcance: number; carga: number }[]): string {
-  const X0 = 1, Y0 = 4.4, XMAX = 19, YMIN = -1, YMAX = 21, ANG = 80 * Math.PI / 180;
-  const E = 27, ML = 18, MT = 14, MR = 30, MB = 26; // px por metro e margens
-  const W = ML + (XMAX + 0) * E + MR, H = MT + (YMAX - YMIN) * E + MB;
-  const px = (x: number) => ML + x * E, py = (y: number) => MT + (YMAX - y) * E;
-  const n = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const linhas: string[] = [];
-  for (let x = 0; x <= XMAX; x++) linhas.push(`<line x1="${px(x)}" y1="${py(YMAX)}" x2="${px(x)}" y2="${py(YMIN)}" class="g"/><text x="${px(x)}" y="${py(YMIN) + 14}" class="ex">${x}</text>`);
-  for (let y = YMIN; y <= YMAX; y++) linhas.push(`<line x1="${px(0)}" y1="${py(y)}" x2="${px(XMAX)}" y2="${py(y)}" class="g"/><text x="${px(XMAX) + 6}" y="${py(y) + 3.5}" class="ey">${y}</text>`);
-  const rMax = Math.max(...t.map((l) => l.alcance - X0));
-  const arcos = t.map((l, i) => {
-    const r = l.alcance - X0;
-    if (r <= 0) return '';
-    const fim = Math.max(-Math.PI / 2, Math.asin(Math.max(-1, (YMIN + 0.2 - Y0) / r)));
-    const pts: string[] = [];
-    for (let k = 0; k <= 60; k++) { const a = ANG - (ANG - fim) * (k / 60); pts.push(`${px(X0 + r * Math.cos(a)).toFixed(1)},${py(Y0 + r * Math.sin(a)).toFixed(1)}`); }
-    const lx = px(l.alcance), ly = py(Y0);
-    const tx = Math.min(Math.max(lx, px(0) + 22), px(XMAX) - 22);
-    return `<polyline points="${pts.join(' ')}" class="arco"/>
-      <line x1="${lx}" y1="${ly - 5}" x2="${lx}" y2="${ly + 5}" class="marca"/>
-      <text x="${tx}" y="${ly + 17}" class="m">${n(l.alcance)}</text><text x="${tx}" y="${ly + 29}" class="kg">${l.carga.toLocaleString('pt-BR')}</text>
-      ${i === 0 ? `<text x="${px(0) + 3}" y="${ly + 17}" class="un">m</text><text x="${px(0) + 3}" y="${ly + 29}" class="un">kg</text>` : ''}`;
-  }).join('');
-  // Lança levantada (80°), coluna do giro e lança deitada até o último ponto.
-  const topoX = px(X0 + rMax * Math.cos(ANG)), topoY = py(Y0 + rMax * Math.sin(ANG));
-  const lanca = `<line x1="${px(X0)}" y1="${py(0)}" x2="${px(X0)}" y2="${py(Y0)}" class="coluna"/>
-    <line x1="${px(X0)}" y1="${py(Y0)}" x2="${topoX}" y2="${topoY}" class="lanca"/>
-    <line x1="${px(X0)}" y1="${py(Y0)}" x2="${px(X0 + rMax)}" y2="${py(Y0)}" class="lanca2"/>
-    <circle cx="${px(X0)}" cy="${py(Y0)}" r="4" class="pino"/>
-    <g transform="translate(${px(14.6)},${py(18.6)})"><circle r="${E * 1.3}" class="giro"/><text y="4" class="giro-t">360°</text></g>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="placa" xmlns="http://www.w3.org/2000/svg">
-    <style>.g{stroke:#5d5030;stroke-width:.6;opacity:.55}.ex,.ey{font-size:9px;fill:#2b2410;font-weight:700}.ex{text-anchor:middle}
-    .arco{fill:none;stroke:#1d1a12;stroke-width:1.4}.marca{stroke:#1d1a12;stroke-width:1.4}.m,.kg{font-size:9.5px;text-anchor:middle;fill:#1d1a12;paint-order:stroke;stroke:#ffd84d;stroke-width:4px;stroke-linejoin:round}.m{font-weight:700}.kg{font-weight:600}
-    .un{font-size:9px;fill:#1d1a12;font-weight:700}.coluna{stroke:#1d1a12;stroke-width:6}.lanca{stroke:#1d1a12;stroke-width:5;stroke-linecap:round}
-    .lanca2{stroke:#1d1a12;stroke-width:3;stroke-dasharray:6 3}.pino{fill:#ffd400;stroke:#1d1a12;stroke-width:1.5}
-    .giro{fill:none;stroke:#1d1a12;stroke-width:1.4}.giro-t{font-size:11px;text-anchor:middle;font-style:italic;fill:#1d1a12}</style>
-    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#ffd84d"/>
-    ${linhas.join('')}${arcos}${lanca}
-  </svg>`;
-}
-
+// Tabela de carga: carga máxima por distância do centro do giro, com barras para o cliente ver de relance se o munck serve.
 function tabelaCarga(m: ModeloOrcamento): string {
   const t = (m.tabela_carga ?? []).filter((l) => l.alcance > 0 && l.carga > 0).sort((a, b) => a.alcance - b.alcance);
   if (!t.length) return '';
-  return `<div class="quebra"><h3>Tabela de carga${m.guindaste ? ` · ${esc(m.guindaste.split(',')[0])}` : ''}</h3>
-  <div class="carga">${graficoCarga(t)}</div>
-  <p class="nota">Carga máxima (kg) em cada distância (m), medida do centro do giro até o gancho; altura em metros na direita. Valores da placa do fabricante. O peso de cintas, manilhas e acessórios conta como carga. Para o içamento, o caminhão precisa de terreno firme e nivelado e das patolas abertas.</p></div>`;
+  const max = Math.max(...t.map((l) => l.carga));
+  const n = (v: number, c = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  return `<h3>Tabela de carga${m.guindaste ? ` · ${esc(m.guindaste.split(',')[0])}` : ''}</h3>
+  <div class="carga quebra">
+    ${t.map((l) => `<div class="lc"><span class="a">${n(l.alcance)} m</span><span class="barra"><i style="width:${Math.max(4, (l.carga / max) * 100).toFixed(1)}%"></i></span><span class="k">${l.carga.toLocaleString('pt-BR')} kg</span></div>`).join('')}
+  </div>
+  <p class="nota">Carga máxima que o guindaste levanta em cada distância, medida do centro do giro até o gancho, conforme a placa do fabricante. O peso de cintas, manilhas e acessórios conta como carga. Para o içamento, o caminhão precisa de terreno firme e nivelado e das patolas abertas.</p>`;
 }
 
 export function imprimirOrcamento(w: Window | null, o: Orcamento, cliente: ClienteMunck | undefined, modelo: ModeloOrcamento, empresa: DadosEmpresaFabriaco, foto: string) {
