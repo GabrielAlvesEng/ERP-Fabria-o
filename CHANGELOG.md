@@ -329,3 +329,4 @@
 - **Decisão 157:** código da peça = nome inteiro do arquivo (com a quantidade); quantidade = último pedaço depois do "-" em qualquer código. Códigos das 10 peças existentes refeitos pelo nome do arquivo.
 - Celular (iPhone): campos de data e hora não estouram mais as colunas (CSS global em src/index.css).
 - **Decisão 158 (Munck):** clientes próprios do munck, orçamento com documento bonito (foto, equipamento, serviço, apontamento, ajudante à parte), relatório do fechamento para o cliente confirmar com dados de pagamento, reabrir pacote, apontar com operador, só caminhões munck, fotos, horas e cliente obrigatórios, assinatura não some ao girar; valores só para Gabriel, Pedro, Caio e Fabiano. Migrations 102 e 103.
+- Munck: foto do caminhão sem fundo no orçamento (padrão em public/munck), PIX (CNPJ) no relatório do fechamento.

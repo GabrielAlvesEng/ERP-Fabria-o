@@ -53,7 +53,6 @@ function Orcamentos() {
           <Botao onClick={() => setEditando({})}><Plus size={15} /> Novo orçamento</Botao>
         </div>} />
       {(error || erro) && <Aviso>{erro || mensagemErro(error)}</Aviso>}
-      {modelo && !modelo.foto_caminho && <Aviso tipo="info">Falta a foto do caminhão munck no orçamento. Coloque em "Modelo do orçamento".</Aviso>}
       <Cartao className="p-0">
         {isLoading ? <div className="p-4"><EsqueletoTabela /></div> : lista.length === 0 ? <Vazio>Nenhum orçamento ainda.</Vazio> : (
           <div className="overflow-x-auto">
@@ -174,8 +173,10 @@ function ModeloModal({ modelo, onFechar }: { modelo: ModeloOrcamento; onFechar: 
     if (!a) return;
     setErro(''); setEnviandoFoto(true);
     try {
-      const d = await reduzirFoto(a, 1800, 0.82);
-      const caminho = await enviarFotoEquipamento(await (await fetch(d)).blob());
+      // PNG (ex.: foto sem fundo) vai como está, para manter a transparência.
+      const caminho = a.type === 'image/png' && a.size < 8_000_000
+        ? await enviarFotoEquipamento(a, 'png')
+        : await enviarFotoEquipamento(await (await fetch(await reduzirFoto(a, 1800, 0.82))).blob(), 'jpg');
       setM((x) => ({ ...x, foto_caminho: caminho }));
     } catch (e) { setErro(mensagemErro(e)); } finally { setEnviandoFoto(false); }
   };
@@ -195,10 +196,11 @@ function ModeloModal({ modelo, onFechar }: { modelo: ModeloOrcamento; onFechar: 
           <div>
             <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Foto do caminhão munck</span>
             <label className="flex h-40 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-slate-300 bg-pagina text-xs text-suave dark:border-marinho-500">
-              {url ? <img src={url} alt="Caminhão munck" className="h-full w-full object-cover" /> : <span className="flex flex-col items-center gap-1"><Imagem size={20} />{enviandoFoto ? 'Enviando…' : 'Escolher foto'}</span>}
+              {enviandoFoto ? <span className="flex flex-col items-center gap-1"><Imagem size={20} />Enviando…</span>
+                : <img src={url ?? `${import.meta.env.BASE_URL}munck/caminhao-munck.png`} alt="Caminhão munck" className="h-full w-full object-contain p-1" />}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { void trocarFoto(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
-            {url && <p className="mt-1 text-xs text-suave">Clique na foto para trocar.</p>}
+            <p className="mt-1 text-xs text-suave">Clique na foto para trocar. PNG sem fundo fica melhor.</p>
           </div>
           <div className="space-y-3">
             <Campo rotulo="Equipamento"><Entrada value={m.equipamento} onChange={(e) => setM({ ...m, equipamento: e.target.value })} /></Campo>

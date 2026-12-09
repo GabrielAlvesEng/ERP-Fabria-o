@@ -22,8 +22,8 @@ const ESTILO = `
   .topo .doc .n { color: #5b32d6; font-weight: 700; font-size: 13px; }
   .topo .doc .s { color: #667; font-size: 10.5px; }
   .faixa { margin: 14px 0; border-radius: 10px; background: linear-gradient(120deg, #1b1f4b 0%, #33287a 60%, #5b32d6 100%); color: #fff; display: grid; grid-template-columns: 1.15fr 1fr; overflow: hidden; }
-  .faixa .foto { min-height: 210px; background: #0f1233 center/cover no-repeat; }
-  .faixa .foto.vazia { display: flex; align-items: center; justify-content: center; color: #9aa0d6; font-size: 11px; }
+  .faixa .foto { min-height: 210px; background: radial-gradient(ellipse at 50% 60%, #ffffff 0%, #eef0f8 55%, #d9dcee 100%); display: flex; align-items: center; justify-content: center; padding: 10px; }
+  .faixa .foto img { width: 100%; max-height: 230px; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(15,18,51,.28)); }
   .faixa .info { padding: 16px 18px; }
   .faixa .rot { text-transform: uppercase; letter-spacing: .12em; font-size: 9.5px; color: #c9bdfa; }
   .faixa h2 { margin: 4px 0 10px; font-size: 16px; line-height: 1.3; }
@@ -119,7 +119,7 @@ export function imprimirOrcamento(w: Window | null, o: Orcamento, cliente: Clien
   </div>
 
   <div class="faixa quebra">
-    <div class="foto${foto ? '' : ' vazia'}" ${foto ? `style="background-image:url('${foto}')"` : ''}>${foto ? '' : 'Foto do caminhão munck'}</div>
+    <div class="foto"><img src="${foto || `${location.origin}${import.meta.env.BASE_URL}munck/caminhao-munck.png`}" alt="Caminhão munck Fabriaço"></div>
     <div class="info"><span class="rot">Nosso equipamento</span><h2>${esc(modelo.equipamento)}</h2>
       <ul>${specs.map(([r, v]) => `<li><b>${esc(r)}:</b>${esc(v)}</li>`).join('')}</ul></div>
   </div>
@@ -196,6 +196,7 @@ export function imprimirFechamento(w: Window | null, d: DadosFechamento, empresa
 
   <h3>Dados para pagamento</h3>
   <div class="banco quebra"><b>${esc(empresa.razao_social)}</b> · CNPJ ${esc(empresa.cnpj)}
+<b>PIX (CNPJ): ${esc(empresa.cnpj)}</b>
 ${esc(d.bancarios || 'Dados bancários: cadastrar no Financeiro.')}${d.prazoDias != null ? `\nPrazo: ${d.prazoDias} dias após a emissão da nota fiscal.` : ''}</div>
 
   <div class="aceite quebra"><div>${esc(empresa.responsavel || empresa.razao_social)}<br>Fabriaço</div><div>Confirmo os dias, horas e serviços acima<br>(nome, data e assinatura)</div></div>

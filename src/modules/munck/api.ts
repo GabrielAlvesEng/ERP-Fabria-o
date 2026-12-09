@@ -133,9 +133,9 @@ export const useModeloOrcamento = () => useQuery({ queryKey: ['munck', 'modelo']
   return { ...MODELO_PADRAO, ...(r?.valor ?? {}) } as ModeloOrcamento;
 } });
 export const salvarModelo = async (m: ModeloOrcamento) => { ok(await supabase.rpc('munck_salvar_modelo', { p_valor: m })); };
-export async function enviarFotoEquipamento(arquivo: Blob): Promise<string> {
-  const caminho = `equipamento/${novoUuid()}.jpg`;
-  ok(await supabase.storage.from('munck').upload(caminho, arquivo, { contentType: 'image/jpeg' }));
+export async function enviarFotoEquipamento(arquivo: Blob, ext: 'jpg' | 'png' = 'jpg'): Promise<string> {
+  const caminho = `equipamento/${novoUuid()}.${ext}`;
+  ok(await supabase.storage.from('munck').upload(caminho, arquivo, { contentType: ext === 'png' ? 'image/png' : 'image/jpeg' }));
   return caminho;
 }
 // Foto do bucket como data URL (para o documento impresso abrir sem login).
