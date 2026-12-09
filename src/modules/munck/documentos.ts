@@ -61,6 +61,13 @@ const ESTILO = `
   .aceite div { border-top: 1px solid #1e2235; text-align: center; padding-top: 4px; font-size: 10.5px; color: #444; }
   .fotos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .fotos img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; }
+  .carga { border: 1px solid #dfe1ec; border-radius: 8px; padding: 8px 12px; }
+  .lc { display: grid; grid-template-columns: 64px 1fr 80px; align-items: center; gap: 10px; padding: 3px 0; }
+  .lc .a { font-weight: 700; color: #1b1f4b; text-align: right; }
+  .lc .barra { height: 12px; background: #f1effb; border-radius: 6px; overflow: hidden; }
+  .lc .barra i { display: block; height: 100%; background: linear-gradient(90deg, #5b32d6, #0f8a8a); border-radius: 6px; }
+  .lc .k { font-weight: 700; text-align: right; white-space: nowrap; }
+  .nota { font-size: 10px; color: #666; margin-top: 4px; }
   .rodape { margin-top: 22px; padding-top: 8px; border-top: 1px solid #dfe1ec; color: #777; font-size: 9px; text-align: center; }
   .quebra { break-inside: avoid; }`;
 
@@ -100,9 +107,22 @@ const blocoEmpresa = (e: DadosEmpresaFabriaco) => [
 
 const rodape = (e: DadosEmpresaFabriaco) => `<div class="rodape">${esc(e.razao_social)} · CNPJ ${esc(e.cnpj)} · ${esc(e.endereco)} · ${esc(e.cep_cidade)} · ${esc(e.telefone)} · ${esc(e.site)}</div>`;
 
+// Tabela de carga: carga máxima por distância do centro do giro, com barras para o cliente ver de relance se o munck serve.
+function tabelaCarga(m: ModeloOrcamento): string {
+  const t = (m.tabela_carga ?? []).filter((l) => l.alcance > 0 && l.carga > 0).sort((a, b) => a.alcance - b.alcance);
+  if (!t.length) return '';
+  const max = Math.max(...t.map((l) => l.carga));
+  const n = (v: number, c = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  return `<h3>Tabela de carga${m.guindaste ? ` · ${esc(m.guindaste.split(',')[0])}` : ''}</h3>
+  <div class="carga quebra">
+    ${t.map((l) => `<div class="lc"><span class="a">${n(l.alcance)} m</span><span class="barra"><i style="width:${Math.max(4, (l.carga / max) * 100).toFixed(1)}%"></i></span><span class="k">${l.carga.toLocaleString('pt-BR')} kg</span></div>`).join('')}
+  </div>
+  <p class="nota">Carga máxima que o guindaste levanta em cada distância, medida do centro do giro até o gancho, conforme a placa do fabricante. O peso de cintas, manilhas e acessórios conta como carga. Para o içamento, o caminhão precisa de terreno firme e nivelado e das patolas abertas.</p>`;
+}
+
 export function imprimirOrcamento(w: Window | null, o: Orcamento, cliente: ClienteMunck | undefined, modelo: ModeloOrcamento, empresa: DadosEmpresaFabriaco, foto: string) {
   const specs = [
-    ['Capacidade', modelo.capacidade], ['Alcance da lança', modelo.alcance],
+    ['Guindaste', modelo.guindaste], ['Capacidade', modelo.capacidade], ['Alcance máximo', modelo.alcance], ['Altura de içamento', modelo.altura],
     ['Operação', 'Operador habilitado da Fabriaço incluso'], ['Cobrança', 'Por hora trabalhada, apontada e assinada no local'],
   ].filter(([, v]) => v);
   const ajudante = o.ajudante_valor_hora != null
@@ -128,6 +148,8 @@ export function imprimirOrcamento(w: Window | null, o: Orcamento, cliente: Clien
   ${texto(modelo.servico)}
   ${o.servico.trim() ? `<div class="bloco" style="margin-top:6px"><span class="rotulo">Serviço solicitado</span>${texto(o.servico)}${o.local ? `<p><b>Local:</b> ${esc(o.local)}</p>` : ''}${o.previsao ? `<p><b>Previsão:</b> ${esc(o.previsao)}</p>` : ''}</div>`
     : o.local || o.previsao ? `<div class="bloco" style="margin-top:6px">${o.local ? `<p><b>Local:</b> ${esc(o.local)}</p>` : ''}${o.previsao ? `<p><b>Previsão:</b> ${esc(o.previsao)}</p>` : ''}</div>` : ''}
+
+  ${tabelaCarga(modelo)}
 
   <h3>Investimento</h3>
   <div class="preco quebra">

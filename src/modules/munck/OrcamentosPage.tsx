@@ -165,6 +165,9 @@ function OrcamentoModal({ inicial, clientes, modelo, onFechar, onSalvo }: {
 function ModeloModal({ modelo, onFechar }: { modelo: ModeloOrcamento; onFechar: () => void }) {
   const qc = useQueryClient();
   const [m, setM] = useState(modelo);
+  const [tabelaTxt, setTabelaTxt] = useState(() => (modelo.tabela_carga ?? []).map((l) => `${String(l.alcance).replace('.', ',')} ; ${l.carga}`).join('\n'));
+  const lerTabela = () => tabelaTxt.split('\n').map((l) => l.split(/[;\t]/).map((x) => Number(x.trim().replace(/\./g, '').replace(',', '.'))))
+    .filter(([a, c]) => a > 0 && c > 0).map(([alcance, carga]) => ({ alcance, carga }));
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
@@ -182,7 +185,7 @@ function ModeloModal({ modelo, onFechar }: { modelo: ModeloOrcamento; onFechar: 
   };
   const salvar = async () => {
     setErro(''); setSalvando(true);
-    try { await salvarModelo({ ...m, validade_dias: Number(m.validade_dias) || 15 }); await qc.invalidateQueries({ queryKey: ['munck', 'modelo'] }); onFechar(); }
+    try { await salvarModelo({ ...m, tabela_carga: lerTabela(), validade_dias: Number(m.validade_dias) || 15 }); await qc.invalidateQueries({ queryKey: ['munck', 'modelo'] }); onFechar(); }
     catch (e) { setErro(mensagemErro(e)); } finally { setSalvando(false); }
   };
   const area = (k: 'servico' | 'apontamento' | 'ajudante' | 'condicoes', rotulo: string) => (
@@ -204,13 +207,18 @@ function ModeloModal({ modelo, onFechar }: { modelo: ModeloOrcamento; onFechar: 
           </div>
           <div className="space-y-3">
             <Campo rotulo="Equipamento"><Entrada value={m.equipamento} onChange={(e) => setM({ ...m, equipamento: e.target.value })} /></Campo>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Campo rotulo="Capacidade"><Entrada value={m.capacidade} onChange={(e) => setM({ ...m, capacidade: e.target.value })} placeholder="Ex.: 20 t·m" /></Campo>
-              <Campo rotulo="Alcance da lança"><Entrada value={m.alcance} onChange={(e) => setM({ ...m, alcance: e.target.value })} placeholder="Ex.: 18 m" /></Campo>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo rotulo="Guindaste"><Entrada value={m.guindaste} onChange={(e) => setM({ ...m, guindaste: e.target.value })} /></Campo>
+              <Campo rotulo="Capacidade"><Entrada value={m.capacidade} onChange={(e) => setM({ ...m, capacidade: e.target.value })} /></Campo>
+              <Campo rotulo="Alcance máximo"><Entrada value={m.alcance} onChange={(e) => setM({ ...m, alcance: e.target.value })} /></Campo>
+              <Campo rotulo="Altura de içamento"><Entrada value={m.altura} onChange={(e) => setM({ ...m, altura: e.target.value })} /></Campo>
               <Campo rotulo="Validade padrão (dias)"><Entrada inputMode="numeric" value={String(m.validade_dias)} onChange={(e) => setM({ ...m, validade_dias: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></Campo>
             </div>
           </div>
         </div>
+        <Campo rotulo="Tabela de carga (uma linha por ponto: distância em m ; carga em kg)">
+          <AreaTexto rows={5} value={tabelaTxt} onChange={(e) => setTabelaTxt(e.target.value)} placeholder={'2,00 ; 22500\n4,20 ; 10270'} />
+        </Campo>
         {area('servico', 'Como é nosso serviço')}
         {area('apontamento', 'Como as horas são apontadas e cobradas')}
         {area('ajudante', 'Ajudante (quando não tem valor no orçamento)')}

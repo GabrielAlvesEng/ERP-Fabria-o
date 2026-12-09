@@ -115,13 +115,24 @@ export const salvarOrcamento = async (d: Record<string, unknown>) => ok(await su
 export const mudarStatusOrcamento = async (id: string, status: Orcamento['status']) => { ok(await supabase.rpc('munck_orcamento_status', { p_id: id, p_status: status })); };
 
 // Modelo do orçamento: dados do equipamento, foto e textos fixos (configuracoes 'munck_orcamento').
+export interface LinhaCarga { alcance: number; carga: number }
 export interface ModeloOrcamento {
-  equipamento: string; capacidade: string; alcance: string; foto_caminho: string;
+  equipamento: string; guindaste: string; capacidade: string; alcance: string; altura: string; foto_caminho: string;
+  tabela_carga: LinhaCarga[];
   servico: string; apontamento: string; ajudante: string; condicoes: string; validade_dias: number;
 }
 export const MODELO_PADRAO: ModeloOrcamento = {
-  equipamento: 'Caminhão Volkswagen Constellation 31.320 6x4 com guindaste articulado (munck)',
-  capacidade: '', alcance: '', foto_caminho: '',
+  equipamento: 'Caminhão Volkswagen Constellation 31.320 6x4 com guindaste articulado PHD 45007',
+  // Placa de carga do guindaste (foto do Gabriel, 09/12/2026).
+  guindaste: 'PHD 45007, giro de 360°',
+  capacidade: '45.000 kg·m (22.500 kg a 2,00 m)',
+  alcance: '17,18 m na horizontal (1.000 kg)',
+  altura: 'cerca de 20 m',
+  foto_caminho: '',
+  tabela_carga: [
+    { alcance: 2.0, carga: 22500 }, { alcance: 4.2, carga: 10270 }, { alcance: 6.0, carga: 6770 }, { alcance: 7.8, carga: 4720 }, { alcance: 9.6, carga: 3440 },
+    { alcance: 11.4, carga: 2570 }, { alcance: 13.23, carga: 1950 }, { alcance: 15.16, carga: 1450 }, { alcance: 17.18, carga: 1000 },
+  ],
   servico: 'Locação de caminhão munck com operador habilitado para içamento, movimentação, carga e descarga de equipamentos, estruturas e materiais.\n\nO operador conduz o caminhão e opera o guindaste seguindo as normas de segurança (NR-11 e NR-12). O cliente indica o local, a carga e as condições de acesso; o içamento só é feito com a área isolada e o terreno firme e nivelado para a patola.',
   apontamento: 'As horas são contadas da chegada do caminhão no local até a liberação pelo cliente, descontado o intervalo de almoço. O valor do serviço é a soma das horas assinadas multiplicada pelo valor da hora deste orçamento.',
   ajudante: 'Se o serviço precisar de ajudante (sinaleiro/amarrador), ele é cobrado à parte, por hora, apontado da mesma forma.',
