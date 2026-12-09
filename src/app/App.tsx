@@ -67,6 +67,11 @@ import { ApontamentosPage } from '@/modules/munck/ApontamentosPage';
 import { FechamentoPage } from '@/modules/munck/FechamentoPage';
 import { OrcamentosMunckPage } from '@/modules/munck/OrcamentosPage';
 import { ClientesMunckPage } from '@/modules/munck/ClientesMunckPage';
+import { LaserLayout } from '@/modules/laser/LaserLayout';
+import { ServicosLaserPage } from '@/modules/laser/ServicosLaserPage';
+import { OrcamentosLaserPage } from '@/modules/laser/OrcamentosLaserPage';
+import { ClientesLaserPage } from '@/modules/laser/ClientesLaserPage';
+import { FechamentoLaserPage } from '@/modules/laser/FechamentoLaserPage';
 
 export function App() {
   const { session, carregando } = useAuth();
@@ -161,8 +166,14 @@ export function App() {
             <Route path="notas" element={<NotasPage />} />
             <Route path="fornecedores" element={<FornecedoresPagamentoPage />} />
           </Route>
-          <Route path="/laser" element={<FilaSetorPage key="laser" setor="laser" />} />
-          <Route path="/laser/tubo" element={<FilaSetorPage key="laser_tubo" setor="laser_tubo" />} />
+          <Route path="/laser" element={<LaserLayout />}>
+            <Route index element={<FilaSetorPage key="laser" setor="laser" />} />
+            <Route path="tubo" element={<FilaSetorPage key="laser_tubo" setor="laser_tubo" />} />
+            <Route path="servicos" element={<ServicosLaserPage />} />
+            <Route path="orcamentos" element={<OrcamentosLaserPage />} />
+            <Route path="clientes" element={<ClientesLaserPage />} />
+            <Route path="fechamento" element={<FechamentoLaserPage />} />
+          </Route>
           <Route path="/dobra" element={<FilaSetorPage key="dobra" setor="dobra" />} />
           <Route path="/usinagem" element={<FilaSetorPage key="usinagem" setor="usinagem" />} />
           <Route path="/munck" element={<MunckLayout />}>

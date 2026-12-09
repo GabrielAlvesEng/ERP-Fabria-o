@@ -6,7 +6,6 @@ import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato'
 import { AreaTexto, Aviso, Botao, Caixa, Cartao, Cabecalho, Entrada, EsqueletoTabela, Modal, Selecao, Selo, Vazio } from '@/shared/ui';
 import { abrirArquivo, apontarPeca, baixarZip, devolverPeca, reabrirPeca, usePecasSetor, type Peca } from './api';
 import { agrupar, subgrupos, extensao, fmtQtd, infoSetor, moduloDoSetor, situacao, type Agrupar, type Setor } from './regras';
-import { NavLink } from 'react-router-dom';
 
 // Páginas Laser, Dobra e Usinagem (decisão 149): a fila de cada operador, independente das outras.
 const AGRUPAR_PADRAO: Record<Setor, Agrupar> = { laser: 'material', laser_tubo: 'material', dobra: 'espessura', usinagem: 'projeto' };
@@ -55,14 +54,7 @@ export function FilaSetorPage({ setor }: { setor: Setor }) {
 
   return (
     <div className="space-y-4">
-      <Cabecalho titulo={ehLaser ? 'Laser' : info.rotulo} subtitulo={`Peças dos lotes enviados pela Engenharia para ${info.rotulo.toLowerCase()}. Baixe o ${info.arquivo}, faça a peça e marque "${info.feito}".`} />
-      {ehLaser && (
-        <div><div className="inline-flex gap-1 rounded-lg bg-pagina p-1 ring-1 ring-borda">
-          {[['/laser', 'Chapa'], ['/laser/tubo', 'Tubo']].map(([to, r]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => `rounded-md px-4 py-1.5 text-sm ${isActive ? 'bg-superficie font-semibold shadow-sm' : 'text-suave hover:text-texto'}`}>{r}</NavLink>
-          ))}
-        </div></div>
-      )}
+      <Cabecalho titulo={ehLaser ? (setor === 'laser' ? 'Laser · chapas' : 'Laser · tubos e perfis') : info.rotulo} subtitulo={`Peças dos lotes enviados pela Engenharia para ${info.rotulo.toLowerCase()}. Baixe o ${info.arquivo}, faça a peça e marque "${info.feito}".`} />
       {error && <Aviso>{mensagemErro(error)}</Aviso>}
       {erro && <Aviso>{erro}</Aviso>}
 

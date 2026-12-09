@@ -6,10 +6,10 @@ import { fmtHoras } from './regras';
 // Documentos do munck para o cliente (decisão 158): orçamento e relatório do fechamento. HTML impresso pelo navegador
 // (o cliente recebe em PDF: "Salvar como PDF" na janela de impressão).
 
-const esc = (s: string | null | undefined) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const texto = (s: string) => s.trim().split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
-const logo = () => `${location.origin}${import.meta.env.BASE_URL}marca/fabriaco-logo-cor.svg`;
-const somaDias = (iso: string, dias: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); };
+export const esc = (s: string | null | undefined) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const texto = (s: string) => s.trim().split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+export const logo = () => `${location.origin}${import.meta.env.BASE_URL}marca/fabriaco-logo-cor.svg`;
+export const somaDias = (iso: string, dias: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); };
 
 const ESTILO = `
   @page { size: A4; margin: 12mm 12mm 14mm; }
@@ -79,7 +79,7 @@ export function abrirJanela(): Window | null {
   return w;
 }
 
-function abrir(titulo: string, corpo: string, w: Window | null) {
+export function abrir(titulo: string, corpo: string, w: Window | null) {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${ESTILO}</style></head><body>
 ${corpo}
 <script>window.onload = () => setTimeout(() => window.print(), 400);</script>
@@ -88,7 +88,7 @@ ${corpo}
   w.document.open(); w.document.write(html); w.document.close();
 }
 
-const blocoCliente = (c: ClienteMunck | undefined, nome: string) => c ? [
+export const blocoCliente = (c: ClienteMunck | undefined, nome: string) => c ? [
   `<b style="font-size:12.5px">${esc(c.razao_social || c.nome)}</b>`,
   c.razao_social && c.razao_social !== c.nome ? esc(c.nome) : '',
   [c.documento && `CNPJ/CPF ${esc(c.documento)}`, c.inscricao_estadual && `IE ${esc(c.inscricao_estadual)}`].filter(Boolean).join(' · '),
@@ -97,7 +97,7 @@ const blocoCliente = (c: ClienteMunck | undefined, nome: string) => c ? [
   [c.telefone, c.email].filter(Boolean).map(esc).join(' · '),
 ].filter(Boolean).join('<br>') : `<b style="font-size:12.5px">${esc(nome)}</b>`;
 
-const blocoEmpresa = (e: DadosEmpresaFabriaco) => [
+export const blocoEmpresa = (e: DadosEmpresaFabriaco) => [
   `<b style="font-size:12.5px">${esc(e.razao_social)}</b>`,
   [e.cnpj && `CNPJ ${esc(e.cnpj)}`, e.ie && `IE ${esc(e.ie)}`].filter(Boolean).join(' · '),
   [e.endereco, e.bairro].filter(Boolean).map(esc).join(' · '),
@@ -105,7 +105,7 @@ const blocoEmpresa = (e: DadosEmpresaFabriaco) => [
   [e.telefone, e.email].filter(Boolean).map(esc).join(' · '),
 ].filter(Boolean).join('<br>');
 
-const rodape = (e: DadosEmpresaFabriaco) => `<div class="rodape">${esc(e.razao_social)} · CNPJ ${esc(e.cnpj)} · ${esc(e.endereco)} · ${esc(e.cep_cidade)} · ${esc(e.telefone)} · ${esc(e.site)}</div>`;
+export const rodape = (e: DadosEmpresaFabriaco) => `<div class="rodape">${esc(e.razao_social)} · CNPJ ${esc(e.cnpj)} · ${esc(e.endereco)} · ${esc(e.cep_cidade)} · ${esc(e.telefone)} · ${esc(e.site)}</div>`;
 
 // Tabela de carga: carga máxima por distância do centro do giro, com barras para o cliente ver de relance se o munck serve.
 function tabelaCarga(m: ModeloOrcamento): string {
