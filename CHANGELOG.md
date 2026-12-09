@@ -331,3 +331,4 @@
 - **Decisão 158 (Munck):** clientes próprios do munck, orçamento com documento bonito (foto, equipamento, serviço, apontamento, ajudante à parte), relatório do fechamento para o cliente confirmar com dados de pagamento, reabrir pacote, apontar com operador, só caminhões munck, fotos, horas e cliente obrigatórios, assinatura não some ao girar; valores só para Gabriel, Pedro, Caio e Fabiano. Migrations 102 e 103.
 - Munck: foto do caminhão sem fundo no orçamento (padrão em public/munck), PIX (CNPJ) no relatório do fechamento.
 - Munck: orçamento já preenchido com o guindaste PHD 45007 (capacidade 45.000 kg·m, 17,18 m, cerca de 20 m de altura, 360°) e a tabela de carga da placa (9 pontos, editável em Modelo do orçamento).
+- 09/12/2026: orçamento do munck sem o campo de assinatura de aceite (pedido do Gabriel); continua em duas páginas.

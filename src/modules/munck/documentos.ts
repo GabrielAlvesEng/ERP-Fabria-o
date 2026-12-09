@@ -170,7 +170,6 @@ export function imprimirOrcamento(w: Window | null, o: Orcamento, cliente: Clien
   ${o.observacoes.trim() ? texto(o.observacoes) : ''}
   <p>Validade deste orçamento: ${o.validade_dias} dias.</p>
 
-  <div class="aceite quebra"><div>${esc(empresa.responsavel || empresa.razao_social)}<br>Fabriaço</div><div>De acordo (nome, data e assinatura)<br>${esc(cliente?.razao_social || cliente?.nome || '')}</div></div>
   ${rodape(empresa)}`;
   abrir(`Orçamento ${o.numero} - munck`, corpo, w);
 }
