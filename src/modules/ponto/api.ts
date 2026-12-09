@@ -19,12 +19,23 @@ export interface Marcacao {
   precisao_m: number | null; distancia_m: number | null; aparelho: string; motivo: string;
   desconsiderada_em: string | null; desconsiderada_motivo: string;
 }
+export type TipoAjuste = 'esqueci' | 'atestado' | 'obra';
+export const TIPOS_AJUSTE: Record<TipoAjuste, string> = { esqueci: 'Esqueci de bater', atestado: 'Atestado', obra: 'Obra de campo' };
+export interface Periodo { inicio: string; fim: string }
 export interface Ajuste {
-  id: string; funcionario_id: string; dia: string; hora: string; motivo: string; situacao: 'pendente' | 'aprovado' | 'recusado';
+  id: string; funcionario_id: string; dia: string; hora: string | null; motivo: string; situacao: 'pendente' | 'aprovado' | 'recusado';
   resposta: string; criado_em: string; decidido_em: string | null;
+  // decisão 159 (vêm vazios em pedidos antigos e antes da migration 104)
+  tipo?: TipoAjuste; periodos?: Periodo[]; dia_inteiro?: boolean; arquivo_caminho?: string | null;
 }
 export interface Justificativa extends JustificativaCalc {
-  id: string; funcionario_id: string; observacao: string; criado_em: string; excluido_em: string | null;
+  id: string; funcionario_id: string; observacao: string; criado_em: string; excluido_em: string | null; arquivo_caminho?: string | null;
+}
+// "das 07:00 às 11:30 e das 13:00 às 17:20", "dia inteiro" ou a hora única dos pedidos antigos.
+export function textoPedido(a: Ajuste): string {
+  if (a.hora) return `às ${a.hora.slice(0, 5)}`;
+  if (a.dia_inteiro) return 'dia inteiro';
+  return (a.periodos ?? []).map((p) => `das ${p.inicio} às ${p.fim}`).join(' e ');
 }
 export interface Feriado { data: string; nome: string; abrangencia: string; ativo: boolean }
 export interface Decisao { id: string; funcionario_id: string; dia: string; decisao: 'aprovado' | 'abonado'; observacao: string; decidido_em: string }
@@ -92,7 +103,35 @@ export async function listarAjustes(filtro: { funcionario?: string; pendentes?: 
 export interface ResultadoBatida { id: string; momento: string; local: string; distancia?: number; ordem?: number; repetida: boolean }
 export const baterPonto = async (p: { latitude: number; longitude: number; precisao: number }): Promise<ResultadoBatida> =>
   ok(await supabase.rpc('ponto_bater', { p_latitude: p.latitude, p_longitude: p.longitude, p_precisao: p.precisao, p_aparelho: navigator.userAgent }));
-export const pedirAjuste = async (dia: string, hora: string, motivo: string) => { ok(await supabase.rpc('ponto_pedir_ajuste', { p_dia: dia, p_hora: hora, p_motivo: motivo })); };
+export async function pedirAjuste(p: { funcionarioId: string; dia: string; tipo: TipoAjuste; periodos: Periodo[]; diaInteiro: boolean; motivo: string; arquivo: File | null }): Promise<void> {
+  let caminho: string | null = null;
+  if (p.arquivo) {
+    const arq = await reduzirFoto(p.arquivo);
+    const ext = arq.type === 'application/pdf' ? 'pdf' : arq.type === 'image/png' ? 'png' : 'jpg';
+    caminho = `${p.funcionarioId}/${p.dia}-${crypto.randomUUID()}.${ext}`;
+    ok(await supabase.storage.from('ponto').upload(caminho, arq, { contentType: arq.type }));
+  }
+  ok(await supabase.rpc('ponto_pedir_ajuste_periodos', {
+    p_dia: p.dia, p_tipo: p.tipo, p_periodos: p.diaInteiro ? [] : p.periodos, p_dia_inteiro: p.diaInteiro, p_motivo: p.motivo, p_arquivo: caminho,
+  }));
+}
+// Foto do celular: no máximo 1600 px no lado maior, em JPEG (PDF e arquivo pequeno passam como estão).
+async function reduzirFoto(f: File): Promise<Blob> {
+  if (!f.type.startsWith('image/') || f.size < 600_000) return f;
+  try {
+    const img = await createImageBitmap(f);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? f), 'image/jpeg', 0.85));
+  } catch { return f; }
+}
+// Abre o anexo (atestado) por um link temporário.
+export async function abrirArquivo(caminho: string): Promise<void> {
+  const r = ok(await supabase.storage.from('ponto').createSignedUrl(caminho, 300));
+  window.open(r.signedUrl, '_blank', 'noopener');
+}
 export const decidirAjuste = async (id: string, aprovar: boolean, resposta = '') => { ok(await supabase.rpc('ponto_decidir_ajuste', { p_ajuste: id, p_aprovar: aprovar, p_resposta: resposta })); };
 export const lancarBatida = async (funcionario: string, dia: string, hora: string, motivo: string) => {
   ok(await supabase.rpc('ponto_lancar_batida', { p_funcionario: funcionario, p_dia: dia, p_hora: hora, p_motivo: motivo }));

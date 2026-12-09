@@ -16,7 +16,10 @@ export const CONFIG_PADRAO: ConfigPonto = {
 };
 
 export interface BatidaCalc { momento: string }
-export interface JustificativaCalc { inicio: string; fim: string; periodo: 'dia' | 'manha' | 'tarde'; tipo: string }
+export interface JustificativaCalc {
+  inicio: string; fim: string; periodo: 'dia' | 'manha' | 'tarde' | 'horas'; tipo: string;
+  hora_inicio?: string | null; hora_fim?: string | null; // periodo 'horas' (decisão 159): atestado de parte do dia
+}
 export interface DecisaoCalc { decisao: 'aprovado' | 'abonado'; observacao: string }
 
 export type SituacaoDia = 'futuro' | 'fora' | 'sem_expediente' | 'feriado' | 'justificado' | 'em_andamento' | 'normal' | 'divergente' | 'falta' | 'incompleto';
@@ -78,8 +81,18 @@ export function calcularDia(p: {
   const mI = minutos(c.manha_inicio), mF = minutos(c.manha_fim), tI = minutos(c.tarde_inicio), tF = minutos(c.tarde_fim);
   const temManha = util && !manhaJust;
   const temTarde = util && !tardeJust;
-  const previsto = (temManha ? mF - mI : 0) + (temTarde ? tF - tI : 0);
-  const justificativa = just.map((j) => j.periodo === 'dia' ? j.tipo : `${j.tipo} (${j.periodo === 'manha' ? 'manhã' : 'tarde'})`).join(', ') || undefined;
+  // Justificativa por horas: tira do previsto só o pedaço que cai dentro do horário.
+  const justHoras = just.filter((j) => j.periodo === 'horas' && j.hora_inicio && j.hora_fim);
+  const sobrepoe = (a: number, z: number, i: number, f: number) => Math.max(0, Math.min(z, f) - Math.max(a, i));
+  const abonado = justHoras.reduce((soma, j) => {
+    const i = minutos(j.hora_inicio!.slice(0, 5)), f = minutos(j.hora_fim!.slice(0, 5));
+    return soma + (temManha ? sobrepoe(mI, mF, i, f) : 0) + (temTarde ? sobrepoe(tI, tF, i, f) : 0);
+  }, 0);
+  const previsto = Math.max(0, (temManha ? mF - mI : 0) + (temTarde ? tF - tI : 0) - abonado);
+  const rotuloJust = (j: JustificativaCalc) => j.periodo === 'dia' ? j.tipo
+    : j.periodo === 'horas' ? `${j.tipo} (${j.hora_inicio?.slice(0, 5)}–${j.hora_fim?.slice(0, 5)})`
+    : `${j.tipo} (${j.periodo === 'manha' ? 'manhã' : 'tarde'})`;
+  const justificativa = just.map(rotuloJust).join(', ') || undefined;
   // Dia que ainda não chegou (decisão 152): mostra o que já se sabe dele, sem contar nada.
   if (dia > hoje) {
     const fimDeSemana = !c.dias_semana.includes(diaDaSemana(dia));
@@ -102,7 +115,7 @@ export function calcularDia(p: {
   const avisosAtraso: string[] = [];
   let extra = 0, atraso = 0;
   const tol = c.tolerancia_batida_min;
-  if (b.length === 4 && temManha && temTarde) {
+  if (b.length === 4 && temManha && temTarde && !justHoras.length) {
     // Dia completo: compara cada batida com o horário. Positivo = a mais, negativo = a menos.
     const d = [mI - b[0], b[1] - mF, tI - b[2], b[3] - tF];
     const mais = ['Chegou %s antes', 'Saiu para o almoço %s depois', 'Voltou do almoço %s antes', 'Saiu %s depois'];
@@ -116,7 +129,7 @@ export function calcularDia(p: {
     // Dia parcial, sem expediente ou com batida faltando: compara o total.
     if (b.length % 2 === 1) alertas.push('Batida faltando');
     if (previsto === 0) alertas.push(p.feriado ? `Trabalhou no feriado (${p.feriado})` : util ? 'Trabalhou em dia justificado' : 'Trabalhou em dia sem expediente');
-    else if (b.length === 2 && temManha && temTarde) alertas.push('Só um período batido');
+    else if (b.length === 2 && temManha && temTarde && !justHoras.length) alertas.push('Só um período batido');
     if (trabalhado > previsto) extra = previsto === 0 || trabalhado - previsto > tol ? trabalhado - previsto : 0;
     else if (previsto > trabalhado) { atraso = previsto - trabalhado; avisosAtraso.push(`Faltaram ${hhmm(atraso)}`); }
   }

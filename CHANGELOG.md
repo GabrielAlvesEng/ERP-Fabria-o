@@ -332,3 +332,6 @@
 - Munck: foto do caminhão sem fundo no orçamento (padrão em public/munck), PIX (CNPJ) no relatório do fechamento.
 - Munck: orçamento já preenchido com o guindaste PHD 45007 (capacidade 45.000 kg·m, 17,18 m, cerca de 20 m de altura, 360°) e a tabela de carga da placa (9 pontos, editável em Modelo do orçamento).
 - 09/12/2026: orçamento do munck sem o campo de assinatura de aceite (pedido do Gabriel); continua em duas páginas.
+
+## 2026-12-09
+- **Decisão 159:** Ponto, pedido de ajuste tocando no dia (esqueci/atestado/obra, períodos, foto do atestado) e atestado por horas no cálculo. Migration 104 escrita; o conector foi bloqueado, o Gabriel cola no SQL Editor. Telas conferidas com dados simulados.

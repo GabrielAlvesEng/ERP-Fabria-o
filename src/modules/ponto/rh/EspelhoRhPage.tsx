@@ -5,7 +5,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, mensagemErro } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Cabecalho, Campo, CampoData, EsqueletoTabela, Modal, Selecao } from '@/shared/ui';
-import { excluirJustificativa, listarJustificativas, listarPessoas, salvarJustificativa, TIPOS_JUSTIFICATIVA } from '../api';
+import { abrirArquivo, excluirJustificativa, listarJustificativas, listarPessoas, salvarJustificativa, TIPOS_JUSTIFICATIVA } from '../api';
 import { CartoesResumo, SeletorMes, TabelaEspelho, BotaoPequeno } from '../Espelho';
 import { diasDoMes } from '../calculo';
 import { mesAtual, useMesPonto } from '../useMes';
@@ -63,7 +63,8 @@ function Justificativas({ funcionarioId, mes, editavel }: { funcionarioId: strin
         {lista.map((j) => (
           <div key={j.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-superficie px-4 py-2.5 text-sm shadow-sm ring-1 ring-borda">
             <span className="font-medium">{j.tipo}</span>
-            <span className="tabular-nums">{j.inicio === j.fim ? dataBR(j.inicio) : `${dataBR(j.inicio)} a ${dataBR(j.fim)}`}{j.periodo !== 'dia' && ` (${j.periodo === 'manha' ? 'manhã' : 'tarde'})`}</span>
+            <span className="tabular-nums">{j.inicio === j.fim ? dataBR(j.inicio) : `${dataBR(j.inicio)} a ${dataBR(j.fim)}`}{j.periodo === 'horas' ? ` das ${j.hora_inicio?.slice(0, 5)} às ${j.hora_fim?.slice(0, 5)}` : j.periodo !== 'dia' && ` (${j.periodo === 'manha' ? 'manhã' : 'tarde'})`}</span>
+            {j.arquivo_caminho && <button type="button" className="text-xs text-roxo-600 hover:underline" onClick={() => void abrirArquivo(j.arquivo_caminho!)}>Ver atestado</button>}
             <span className="flex-1 text-suave">{j.observacao}</span>
             {editavel && <Botao tamanho="sm" variante="fantasma" onClick={() => window.confirm('Retirar esta justificativa?') && excluir.mutate(j.id)}>Retirar</Botao>}
           </div>

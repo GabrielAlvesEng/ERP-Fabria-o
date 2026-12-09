@@ -5,7 +5,7 @@ import { ChevronRight, Printer } from 'lucide-react';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { dataBR, dataHoraBR, hojeISO, mensagemErro } from '@/shared/lib/formato';
 import { Aviso, Botao, Cabecalho, EsqueletoTabela, Selo, Vazio } from '@/shared/ui';
-import { decidirAjuste, listarAjustes, listarMarcacoes, listarPessoas, useConfigPonto, type PessoaPonto } from '../api';
+import { abrirArquivo, decidirAjuste, listarAjustes, textoPedido, TIPOS_AJUSTE, listarMarcacoes, listarPessoas, useConfigPonto, type PessoaPonto } from '../api';
 import { hhmm, horaDoMomento, minutos, minutosDoMomento, SITUACAO_DIA } from '../calculo';
 import { Saldo, SeletorMes } from '../Espelho';
 import { mesAtual, useMesPonto } from '../useMes';
@@ -147,8 +147,10 @@ function Ajustes({ pessoas }: { pessoas: PessoaPonto[] }) {
                 <div className="font-medium">{nome.get(a.funcionario_id) ?? '—'}</div>
                 <div className="text-xs text-suave">pedido em {dataHoraBR(a.criado_em)}</div>
               </div>
-              <span className="font-semibold tabular-nums">{dataBR(a.dia)} às {a.hora.slice(0, 5)}</span>
+              <span className="font-semibold tabular-nums">{dataBR(a.dia)} {textoPedido(a)}</span>
+              {a.tipo && <Selo cor={a.tipo === 'atestado' ? 'azul' : a.tipo === 'obra' ? 'roxo' : 'cinza'}>{TIPOS_AJUSTE[a.tipo]}</Selo>}
               <span className="flex-1 text-suave">{a.motivo}{a.resposta && <> · RH: {a.resposta}</>}</span>
+              {a.arquivo_caminho && <Botao tamanho="sm" variante="secundario" onClick={() => void abrirArquivo(a.arquivo_caminho!).catch((e) => setErro(mensagemErro(e)))}>Ver atestado</Botao>}
               {a.situacao === 'pendente' && pode('rh', 'editar') ? (
                 <div className="flex gap-2">
                   <Botao tamanho="sm" variante="secundario" disabled={decidir.isPending} onClick={() => {
@@ -162,7 +164,7 @@ function Ajustes({ pessoas }: { pessoas: PessoaPonto[] }) {
           ))}
         </div>
       )}
-      <p className="mt-3 text-xs text-suave">Ao aprovar, a batida entra no dia com a hora pedida. Se o dia ficar fora da tolerância, ele ainda aparece em "Aguardando aprovação".</p>
+      <p className="mt-3 text-xs text-suave">Ao aprovar "Esqueci de bater" ou "Obra de campo", as batidas de entrada e saída do período entram no dia (a que já existe, a até 10 min, não se repete). Ao aprovar um atestado, o período vira justificativa e não conta como falta nem atraso. Se o dia ficar fora da tolerância, ele ainda aparece em "Aguardando aprovação".</p>
     </>
   );
 }

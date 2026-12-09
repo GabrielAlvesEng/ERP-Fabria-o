@@ -60,6 +60,17 @@ describe('ponto: dia', () => {
     expect(meio.previsto).toBe(258);
   });
 
+  it('atestado por horas tira só o pedaço do horário (decisão 159)', () => {
+    const j = [{ inicio: '2026-10-26', fim: '2026-10-26', periodo: 'horas' as const, tipo: 'Atestado médico', hora_inicio: '07:00:00', hora_fim: '09:00:00' }];
+    const r = dia('2026-10-26', ['09:00', '11:30', '13:00', '17:18'], { justificativas: j });
+    expect(r.previsto).toBe(528 - 120);
+    expect(r.situacao).toBe('normal');
+    expect(r.justificativa).toBe('Atestado médico (07:00–09:00)');
+    const manha = [{ ...j[0], hora_inicio: '06:00:00', hora_fim: '12:00:00' }];
+    expect(dia('2026-10-26', ['13:00', '17:18'], { justificativas: manha }).situacao).toBe('normal');
+    expect(dia('2026-10-26', ['13:00', '15:00'], { justificativas: manha }).situacao).toBe('divergente');
+  });
+
   it('batida faltando e dia de hoje em andamento', () => {
     expect(dia('2026-10-26', ['07:00', '11:30', '13:00']).situacao).toBe('incompleto');
     expect(calcularDia({ dia: '2026-10-31', hoje: '2026-10-31', config: { ...CONFIG_PADRAO, dias_semana: [6] }, batidas: [em('2026-10-31', '07:00')], justificativas: [] }).situacao).toBe('em_andamento');
