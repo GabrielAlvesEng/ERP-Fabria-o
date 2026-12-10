@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
+import { CampoDocumento, dadosDoCnpj, preencherVazios } from '@/shared/ui/CampoDocumento';
+import { documentoValido } from '@/shared/lib/documento';
 import { mensagemErro, moeda, numeroBR } from '@/shared/lib/formato';
 import { AreaTexto, Aviso, Botao, Cabecalho, Caixa, Campo, Cartao, Entrada, EntradaMoeda, EsqueletoTabela, Modal, Selo, Vazio } from '@/shared/ui';
 import { salvarCliente, useClientesMunck, usePrecosClientes, type ClienteMunck, type PrecoCliente } from './api';
@@ -79,7 +81,9 @@ export function ClienteModal({ inicial, preco, onFechar, onSalvo }: { inicial: P
     <Campo rotulo={rotulo}><Entrada value={String(f[k])} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Campo>
   );
   const salvar = async () => {
-    setErro(''); setSalvando(true);
+    setErro('');
+    if (!documentoValido(f.documento)) return setErro('CNPJ ou CPF inválido.');
+    setSalvando(true);
     try {
       const id = await salvarCliente({ id: inicial.id ?? '', ...f, prazo_dias: f.prazo_dias.replace(/\D/g, ''), valor_hora: paraNumero(valor) ?? '', ajudante_valor_hora: paraNumero(ajudante) ?? '' });
       await qc.invalidateQueries({ queryKey: ['munck'] });
@@ -89,10 +93,10 @@ export function ClienteModal({ inicial, preco, onFechar, onSalvo }: { inicial: P
   return (
     <Modal aberto titulo={inicial.id ? `Cliente do munck · ${inicial.nome}` : 'Novo cliente do munck'} onFechar={onFechar} largura="max-w-2xl">
       <div className="space-y-3">
+        <CampoDocumento valor={f.documento} autoFocus={!inicial.id} onChange={(x) => setF((a) => ({ ...a, documento: x }))} onDados={(r) => setF((a) => preencherVazios(a, dadosDoCnpj(r)))} />
         <div className="grid gap-3 sm:grid-cols-2">
           {campo('nome', 'Nome (como aparece no ERP) *', 'Ex.: Usina São José')}
           {campo('razao_social', 'Razão social / nome completo')}
-          {campo('documento', 'CNPJ ou CPF')}
           {campo('inscricao_estadual', 'Inscrição estadual')}
           {campo('contato', 'Contato')}
           {campo('telefone', 'Telefone / WhatsApp')}

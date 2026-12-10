@@ -336,3 +336,4 @@
 ## 2026-12-09
 - **Decisão 159:** Ponto, pedido de ajuste tocando no dia (esqueci/atestado/obra, períodos, foto do atestado) e atestado por horas no cálculo. Migration 104 escrita; o conector foi bloqueado, o Gabriel cola no SQL Editor. Telas conferidas com dados simulados.
 - 09/12/2026 (decisão 160): Laser para clientes de fora: clientes e orçamento próprios (valor da hora por material e gás, R$/kg do material), aba Serviços de clientes com arquivos e cronômetro, fechamento com mínimo de 1 h por serviço e relatório com PIX; filas Chapa e Tubo viraram abas do Laser. Migration 105.
+- 10/12/2026 (decisão 161): clientes do munck e do laser com campo CNPJ ou CPF; CNPJ busca na Receita e preenche o cadastro.

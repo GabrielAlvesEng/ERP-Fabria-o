@@ -519,6 +519,8 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Migration `20261209000105_laser_servicos.sql` (o comentário dentro dela diz "Decisão 159" por colisão de número com o Ponto; vale 160) (aplicada pelo conector; testada em transação desfeita: 1h30 de carbono com O₂ a R$ 360 + 50 kg × R$ 10 = R$ 1.040; 20 min de inox a R$ 410 cobra 1 h = R$ 410).
    - Munck (complementa a 158): o orçamento do munck ficou sem o campo de assinatura de aceite (pedido do Gabriel, 09/12).
 
+161. **Clientes do munck e do laser: CNPJ preenche o cadastro (10/12/2026)** (pedido do Gabriel: "se for CNPJ, só coloca o CNPJ e já preenche o resto, tanto do laser tanto no munck, e pode ser que seja uma pessoa CPF também"). O campo "CNPJ ou CPF" vem primeiro: CNPJ completo e válido consulta a Receita (mesma consulta de Empresas e Fornecedores, decisão 102) e preenche nome, razão social, endereço, cidade, telefone e e-mail que estiverem vazios. CPF é conferido e formatado, e o resto é digitado (não existe consulta pública de CPF). Documento inválido não salva.
+
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
 Estas regras seguem as recomendações do `PLANEJAMENTO_VENDAS.md` (itens 4.8 e 4.9), porque o Gabriel pediu para seguir. Ficam valendo até ele confirmar ou mudar:
