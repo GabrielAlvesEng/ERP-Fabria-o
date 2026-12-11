@@ -112,7 +112,7 @@ export function DocumentosFicha({ funcionarioId, editavel }: { funcionarioId: st
         {historico && <ul className="mt-1 divide-y divide-borda rounded-lg px-3 text-sm ring-1 ring-borda">{antigos.map((d) => linhaDocumento(d, true))}</ul>}
       </div>
 
-      {lancando && <LancarDocumento funcionarioId={funcionarioId} tipos={tipos} tipoInicial={lancando.tipo} onFechar={() => setLancando(null)} onLancado={atualizar} />}
+      {lancando && <LancarDocumento funcionarioId={funcionarioId} tipos={tipos} permitidos={exigidos.map((r) => r.tipo_documento_id)} tipoInicial={lancando.tipo} onFechar={() => setLancando(null)} onLancado={atualizar} />}
       {escolhendo && (
         <EscolherRequisitos titulo="Requisitos individuais" tipos={tipos} marcados={extras} onFechar={() => setEscolhendo(false)}
           explicacao="Além dos requisitos da função, documentos e treinamentos cobrados só desta pessoa (ex.: um montador que também opera plataforma)."
@@ -122,14 +122,17 @@ export function DocumentosFicha({ funcionarioId, editavel }: { funcionarioId: st
   );
 }
 
-function LancarDocumento({ funcionarioId, tipos, tipoInicial, onFechar, onLancado }: {
-  funcionarioId: string; tipos: TipoDocumento[]; tipoInicial?: string; onFechar: () => void; onLancado: () => Promise<unknown>;
+function LancarDocumento({ funcionarioId, tipos, permitidos, tipoInicial, onFechar, onLancado }: {
+  funcionarioId: string; tipos: TipoDocumento[]; permitidos: string[]; tipoInicial?: string; onFechar: () => void; onLancado: () => Promise<unknown>;
 }) {
   const [f, setF] = useState({ tipo: tipoInicial ?? '', numero: '', emissao: '', validade: '', observacoes: '' });
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const tipo = tipos.find((t) => t.id === f.tipo);
+  // Só os requisitos desta pessoa (da função + individuais), para não lançar documento no tipo errado.
+  // Na renovação de um documento que já não é requisito, o tipo dele continua na lista.
+  const opcoes = tipos.filter((t) => permitidos.includes(t.id) || t.id === tipoInicial).sort((a, b) => a.nome.localeCompare(b.nome));
 
   function emitir(emissao: string) {
     const sugerida = sugerirValidade(emissao, tipo?.validade_meses ?? null);
@@ -158,9 +161,10 @@ function LancarDocumento({ funcionarioId, tipos, tipoInicial, onFechar, onLancad
         <Campo rotulo="Tipo de documento *">
           <Selecao value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
             <option value="">Escolha…</option>
-            {tipos.filter((t) => t.ativo).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+            {opcoes.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
           </Selecao>
         </Campo>
+        {opcoes.length === 0 && <p className="text-xs text-suave">Esta pessoa ainda não tem requisitos. Cadastre-os em "Requisitos individuais" (ou nos requisitos da função em RH → Setores e funções) e depois lance o documento.</p>}
         <Campo rotulo="Número / identificação"><Entrada value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} placeholder={tipo?.categoria === 'CNH' ? 'Número e categoria (ex.: 01234567890 - D)' : ''} /></Campo>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo rotulo="Emissão / realização"><CampoData value={f.emissao} onChange={emitir} /></Campo>

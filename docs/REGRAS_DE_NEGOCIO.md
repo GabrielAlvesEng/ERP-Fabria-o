@@ -520,6 +520,7 @@ O Gabriel pediu para executar as mudanças de `docs/PLANEJAMENTO_PREDEFINICOES_E
    - Munck (complementa a 158): o orçamento do munck ficou sem o campo de assinatura de aceite (pedido do Gabriel, 09/12).
 
 161. **Clientes do munck e do laser: CNPJ preenche o cadastro (10/12/2026)** (pedido do Gabriel: "se for CNPJ, só coloca o CNPJ e já preenche o resto, tanto do laser tanto no munck, e pode ser que seja uma pessoa CPF também"). O campo "CNPJ ou CPF" vem primeiro: CNPJ completo e válido consulta a Receita (mesma consulta de Empresas e Fornecedores, decisão 102) e preenche nome, razão social, endereço, cidade, telefone e e-mail que estiverem vazios. CPF é conferido e formatado, e o resto é digitado (não existe consulta pública de CPF). Documento inválido não salva.
+162. **RH: "Lançar documento" mostra só os requisitos do colaborador (11/12/2026)** (pedido do Gabriel). Em "Tipo de documento" aparecem apenas os documentos que são requisitos daquela pessoa (da função e individuais), para não lançar um documento no tipo errado. Na renovação de um documento que deixou de ser requisito, o tipo dele continua na lista. Sem nenhum requisito, o diálogo orienta a cadastrar em "Requisitos individuais".
 
 ## Implementado conforme recomendação do planejamento (20/10/2026), aguardando confirmação do Gabriel
 
